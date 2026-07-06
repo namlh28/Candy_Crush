@@ -993,7 +993,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1860ba0c435c1e742af19542b34f1a96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MoveManager
-  maxMoves: 1
+  maxMoves: 30
   moveText: {fileID: 1051908890}
 --- !u!114 &604377149
 MonoBehaviour:

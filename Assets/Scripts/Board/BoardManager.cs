@@ -45,9 +45,6 @@ public class BoardManager : MonoBehaviour
         // Lấy giới hạn góc tọa độ của Tilemap để dịch vị trí chính xác
         boardBounds = candyTilemap.cellBounds;
 
-        // KHÔNG TỰ CẬP NHẬT WIDTH/HEIGHT TỪ TILEMAP NỮA ĐỂ TRÁNH LỖI NHẢY LÊN 10 HÀNG
-        // Giữ nguyên width và height bạn cấu hình trên Inspector
-
         allCandies = new Candy[width, height];
         StartCoroutine(InitializeBoardRoutine());
     }
@@ -56,8 +53,10 @@ public class BoardManager : MonoBehaviour
     {
         isProcessing = true;
 
+        // 1. Nạp đầy kẹo ngẫu nhiên ban đầu
         yield return StartCoroutine(RefillBoardCo());
 
+        // 2. Kiểm tra các chuỗi nổ trùng lặp ban đầu và xóa sạch âm thầm
         HashSet<Candy> matches = FindAllMatches();
         while (matches.Count > 0)
         {
@@ -68,8 +67,68 @@ public class BoardManager : MonoBehaviour
             matches = FindAllMatches();
         }
 
-        isProcessing = false;
+        // ================= KẾT NỐI VỚI BOOSTER CHOCO TẠI ĐÂY =================
+        // Đọc xem màn hình trước người chơi có chọn mang theo không (mặc định = 0)
+        int isChocoSelected = PlayerPrefs.GetInt("Booster_Choco_Selected", 0);
 
+        if (isChocoSelected == 1)
+        {
+            // Thực hiện trừ 1 số lượng kẹo trong kho lưu trữ
+            int currentQty = PlayerPrefs.GetInt("Booster_Choco_Qty", 3);
+            if (currentQty > 0)
+            {
+                currentQty--;
+                PlayerPrefs.SetInt("Booster_Choco_Qty", currentQty);
+            }
+
+            // Tạo quả kẹo Choco (Color Bomb) đặc biệt lên ma trận kẹo ngẫu nhiên
+            SpawnChocoBoosterOnStart();
+
+            // Sử dụng xong, reset trạng thái đã chọn về 0 để ván sau người chơi phải tích chọn lại
+            PlayerPrefs.SetInt("Booster_Choco_Selected", 0);
+            PlayerPrefs.Save();
+        }
+        // ===================================================================
+
+        isProcessing = false;
+    }
+
+    private void SpawnChocoBoosterOnStart()
+    {
+        if (colorBombPrefab == null) return;
+
+        // Chọn 1 tọa độ ngẫu nhiên bên trong ma trận (tránh biên sát viền để dễ ghép)
+        int randomX = Random.Range(1, width - 1);
+        int randomY = Random.Range(1, height - 1);
+
+        // Nếu tại vị trí đó đang có kẹo thường, phá hủy nó trước khi đè kẹo đặc biệt lên
+        if (allCandies[randomX, randomY] != null)
+        {
+            Destroy(allCandies[randomX, randomY].gameObject);
+        }
+
+        // Tính toán tọa độ World Position dựa trên grid
+        Vector3 spawnPos = GetWorldPosFromGrid(randomX, randomY);
+        GameObject specialObj = Instantiate(colorBombPrefab, spawnPos, Quaternion.identity, this.transform);
+
+        // Đồng bộ scale theo kích thước cell
+        Vector3 cellSize = candyTilemap.cellSize;
+        specialObj.transform.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
+
+        // Cấu hình script Candy cho viên Choco Đa Sắc vừa tạo
+        Candy specialScript = specialObj.GetComponent<Candy>();
+        if (specialScript != null)
+        {
+            specialScript.x = randomX;
+            specialScript.y = randomY;
+            specialScript.candyType = 999; // ID 999 tương ứng Color Bomb trong logic
+            specialScript.specialType = Candy.SpecialType.ColorBomb;
+
+            // Cập nhật lại ma trận bàn cờ
+            allCandies[randomX, randomY] = specialScript;
+        }
+
+        Debug.Log($"<color=cyan>[Booster Choco]</color> Đã kích hoạt! Tạo viên kẹo đặc biệt tại tọa độ: ({randomX}, {randomY})");
     }
 
     public Vector3 GetWorldPosFromGrid(int x, int y)
@@ -624,7 +683,6 @@ public class BoardManager : MonoBehaviour
             {
                 if (allCandies[x, y] == null)
                 {
-                    // Sinh kẹo từ vị trí biên giới của bàn cờ tùy biến thay vì biên Tilemap dôi dư
                     Vector3 spawnPos = GetWorldPosFromGrid(x, height - 1);
                     spawnPos.y += cellSize.y;
 
