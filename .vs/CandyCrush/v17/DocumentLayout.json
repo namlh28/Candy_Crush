@@ -3,11 +3,11 @@
   "WorkspaceRootPath": "C:\\Users\\Admin\\CandyCrush\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|c:\\users\\admin\\candycrush\\assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|c:\\users\\admin\\candycrush\\assets\\scripts\\booster\\boosteritem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\booster\\boosteritem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\booster\\boosteritem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
@@ -61,10 +61,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\score\\scoremanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\score\\scoremanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\booster\\ingameboostermanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:assets\\scripts\\booster\\ingameboostermanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -74,7 +70,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Document",
@@ -84,22 +80,10 @@
               "RelativeDocumentMoniker": "Assets\\Scripts\\Booster\\BoosterItem.cs",
               "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\BoosterItem.cs",
               "RelativeToolTip": "Assets\\Scripts\\Booster\\BoosterItem.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAlAAAAAAAAAA==",
+              "ViewState": "AgIAAAUAAAAAAAAAAAAAwBIAAAAlAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-07-05T08:05:37.745Z",
               "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 15,
-              "Title": "InGameBoosterManager.cs",
-              "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\InGameBoosterManager.cs",
-              "RelativeDocumentMoniker": "Assets\\Scripts\\Booster\\InGameBoosterManager.cs",
-              "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\InGameBoosterManager.cs",
-              "RelativeToolTip": "Assets\\Scripts\\Booster\\InGameBoosterManager.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAIwAsAAABKAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-30T03:33:13.205Z"
             },
             {
               "$type": "Document",
@@ -109,7 +93,7 @@
               "RelativeDocumentMoniker": "Assets\\Scripts\\Board\\BoardManager.cs",
               "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Board\\BoardManager.cs",
               "RelativeToolTip": "Assets\\Scripts\\Board\\BoardManager.cs",
-              "ViewState": "AgIAANsCAAAAAAAAAADwv+QCAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAADQCAAAAAAAAAAAowE8CAAAVAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-06-10T02:38:48.606Z",
               "EditorCaption": ""
@@ -160,8 +144,7 @@
               "RelativeToolTip": "Assets\\Scripts\\Game\\GameManager.cs",
               "ViewState": "AgIAABgAAAAAAAAAAAAowDEAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-23T10:50:48.29Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-06-23T10:50:48.29Z"
             },
             {
               "$type": "Document",

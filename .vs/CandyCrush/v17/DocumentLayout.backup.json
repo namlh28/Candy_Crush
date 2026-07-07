@@ -3,8 +3,16 @@
   "WorkspaceRootPath": "C:\\Users\\Admin\\CandyCrush\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|c:\\users\\admin\\candycrush\\assets\\scripts\\booster\\boosterselection.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\booster\\boosterselection.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|c:\\users\\admin\\candycrush\\assets\\scripts\\booster\\boosteritem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\booster\\boosteritem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\game\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\heart\\livesmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -27,16 +35,8 @@
       "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\level\\levelselectorui.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\board\\boardmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\lose\\losegame.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\lose\\losegame.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\game\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|solutionrelative:assets\\scripts\\game\\gamemanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{2BA0D314-4863-7171-557D-F758212785DF}|Assembly-CSharp.csproj|C:\\Users\\Admin\\CandyCrush\\assets\\scripts\\gold\\goldmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -74,8 +74,21 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 2,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "BoosterItem.cs",
+              "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\BoosterItem.cs",
+              "RelativeDocumentMoniker": "Assets\\Scripts\\Booster\\BoosterItem.cs",
+              "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\BoosterItem.cs",
+              "RelativeToolTip": "Assets\\Scripts\\Booster\\BoosterItem.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAlAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-05T08:05:37.745Z",
+              "EditorCaption": ""
+            },
             {
               "$type": "Document",
               "DocumentIndex": 15,
@@ -91,27 +104,15 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "BoosterSelection.cs",
-              "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\BoosterSelection.cs",
-              "RelativeDocumentMoniker": "Assets\\Scripts\\Booster\\BoosterSelection.cs",
-              "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Booster\\BoosterSelection.cs",
-              "RelativeToolTip": "Assets\\Scripts\\Booster\\BoosterSelection.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAA/AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-30T03:28:23.418Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
               "Title": "BoardManager.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Board\\BoardManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Board\\BoardManager.cs",
               "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Board\\BoardManager.cs",
               "RelativeToolTip": "Assets\\Scripts\\Board\\BoardManager.cs",
-              "ViewState": "AgIAAHMBAAAAAAAAAAAhwHAAAAA8AAAAAAAAAA==",
+              "ViewState": "AgIAANsCAAAAAAAAAADwv+QCAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-10T02:38:48.606Z"
+              "WhenOpened": "2026-06-10T02:38:48.606Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
@@ -127,7 +128,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 6,
               "Title": "LevelManager.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Level\\LevelManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Level\\LevelManager.cs",
@@ -139,7 +140,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 8,
               "Title": "LoseGame.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Lose\\LoseGame.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Lose\\LoseGame.cs",
@@ -151,19 +152,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 2,
               "Title": "GameManager.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Game\\GameManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Game\\GameManager.cs",
               "ToolTip": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Game\\GameManager.cs",
               "RelativeToolTip": "Assets\\Scripts\\Game\\GameManager.cs",
-              "ViewState": "AgIAAA8AAAAAAAAAAAA4wBYAAAAqAAAAAAAAAA==",
+              "ViewState": "AgIAABgAAAAAAAAAAAAowDEAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-23T10:50:48.29Z"
+              "WhenOpened": "2026-06-23T10:50:48.29Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 7,
               "Title": "LevelSelectorUI.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Level\\LevelSelectorUI.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Level\\LevelSelectorUI.cs",
@@ -175,7 +177,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 3,
               "Title": "LivesManager.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Heart\\LivesManager.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Heart\\LivesManager.cs",
@@ -187,7 +189,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 4,
               "Title": "LiveUIBinder.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Heart\\LiveUIBinder.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Heart\\LiveUIBinder.cs",
@@ -199,7 +201,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 5,
               "Title": "Candy.cs",
               "DocumentMoniker": "C:\\Users\\Admin\\CandyCrush\\Assets\\Scripts\\Candy\\Candy.cs",
               "RelativeDocumentMoniker": "Assets\\Scripts\\Candy\\Candy.cs",
