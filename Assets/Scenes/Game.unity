@@ -1431,6 +1431,11 @@ MonoBehaviour:
   - {fileID: 5180755031667129473, guid: 8c71839e0b323be4b8d029cd156e6b85, type: 3}
   - {fileID: 2285301809490987729, guid: 79ec26794ce6a304da2179c14b826d2a, type: 3}
   - {fileID: 499200428086621138, guid: fa163b4291d64cd499174a567a0cd0a5, type: 3}
+  - {fileID: 4347975077688911514, guid: d468398c44702ba428416ee26af957c5, type: 3}
+  - {fileID: 9008738547638909122, guid: dbf6c2fb13f6aa743a4e52aab209dab9, type: 3}
+  - {fileID: 1819535693172247158, guid: 2b4ae1b8991ab3945ace553b83b7560a, type: 3}
+  - {fileID: 1691538665404721240, guid: 46632a47db8599b4ea9cb93d961d791a, type: 3}
+  - {fileID: 5184999484887782112, guid: 9bcec99413fc12249b1fbac0fd28be09, type: 3}
   candyDatabase:
   - candyColorName: Blue
     candyTypeId: 1
@@ -1438,31 +1443,47 @@ MonoBehaviour:
     horizontalStripedPrefab: {fileID: 382557768237356945, guid: 6eddfa3824194554893d6c03328ec410, type: 3}
     verticalStripedPrefab: {fileID: 2086988621798510823, guid: 6633a5c5e308a0a4786fd52b0cae0126, type: 3}
     wrappedPrefab: {fileID: 8873480254435367445, guid: 9e3417a888e3c7b45b1d345057a72926, type: 3}
+    jellyFishPrefab: {fileID: 4347975077688911514, guid: d468398c44702ba428416ee26af957c5, type: 3}
+    jellyFishStripedPrefab: {fileID: 9047256922910336666, guid: 64528721cac06a748805a6a5bbdec2ea, type: 3}
+    jellyFishWrappedPrefab: {fileID: 5858930855870690074, guid: 10b1cd6ac24dfe24ab0597c5b862f8fa, type: 3}
   - candyColorName: Green
     candyTypeId: 2
     normalCandyPrefab: {fileID: 5180755031667129473, guid: 8c71839e0b323be4b8d029cd156e6b85, type: 3}
     horizontalStripedPrefab: {fileID: 4726423427651907538, guid: 4dcf3f5a2edcac242afd253b509822e9, type: 3}
     verticalStripedPrefab: {fileID: 8241293896087089105, guid: fa63e26e459bfc84dae0320e75a5cf0e, type: 3}
     wrappedPrefab: {fileID: 112444048019018027, guid: e12125d9d6bbfff42acdcd4939c2b86a, type: 3}
+    jellyFishPrefab: {fileID: 9008738547638909122, guid: dbf6c2fb13f6aa743a4e52aab209dab9, type: 3}
+    jellyFishStripedPrefab: {fileID: 1257853767098244461, guid: 0bf26e153823f794bb1a0ab3321d43a7, type: 3}
+    jellyFishWrappedPrefab: {fileID: 4230996575974095760, guid: 2c29c202018a5c6459662d3688146659, type: 3}
   - candyColorName: Orange
     candyTypeId: 3
     normalCandyPrefab: {fileID: 2285301809490987729, guid: 79ec26794ce6a304da2179c14b826d2a, type: 3}
     horizontalStripedPrefab: {fileID: 1347888894151386702, guid: c2279dec42a94e4419cca93b49b9d9d4, type: 3}
     verticalStripedPrefab: {fileID: 7254347575909333344, guid: dca963cac0ddfce4bb5a50f0a9c914c6, type: 3}
     wrappedPrefab: {fileID: 1838593377576300735, guid: cf08dadedef81854db0a50e7a3a7f96b, type: 3}
+    jellyFishPrefab: {fileID: 1819535693172247158, guid: 2b4ae1b8991ab3945ace553b83b7560a, type: 3}
+    jellyFishStripedPrefab: {fileID: 4794970278155642388, guid: c7dae21b1e821834eadf880f13955f50, type: 3}
+    jellyFishWrappedPrefab: {fileID: 8401219920559459385, guid: 6d539534b106dd24eae1110b7f880732, type: 3}
   - candyColorName: Purple
     candyTypeId: 4
     normalCandyPrefab: {fileID: 499200428086621138, guid: fa163b4291d64cd499174a567a0cd0a5, type: 3}
     horizontalStripedPrefab: {fileID: 3518297606921266246, guid: c6671827272fb544cb95ae8149c0190f, type: 3}
     verticalStripedPrefab: {fileID: 151280330030218522, guid: 5224fa836d207c146a1cb08ed7a7aa56, type: 3}
     wrappedPrefab: {fileID: 4553522703381498626, guid: 66c2e08d1027a5547af08b83a93383cf, type: 3}
+    jellyFishPrefab: {fileID: 1691538665404721240, guid: 46632a47db8599b4ea9cb93d961d791a, type: 3}
+    jellyFishStripedPrefab: {fileID: 3899772743568915040, guid: f6e0eb4fba91b9f4d8cf8aa029413598, type: 3}
+    jellyFishWrappedPrefab: {fileID: 4093949790994889136, guid: d66ba87c1c4d8b045b2e944cdf00bbad, type: 3}
   - candyColorName: Red
     candyTypeId: 0
     normalCandyPrefab: {fileID: 7562772546902194351, guid: a981db2a957687b4c8c672591f99383c, type: 3}
     horizontalStripedPrefab: {fileID: 8218232444551757620, guid: 3046a59b39d7f3c45804dea851d66d2f, type: 3}
     verticalStripedPrefab: {fileID: 2083284528116584159, guid: 778e639f3e416374c9205c43758c6847, type: 3}
     wrappedPrefab: {fileID: 9150388811123601322, guid: 10315ea0accd3094abf279111b8c5a87, type: 3}
+    jellyFishPrefab: {fileID: 5184999484887782112, guid: 9bcec99413fc12249b1fbac0fd28be09, type: 3}
+    jellyFishStripedPrefab: {fileID: 2469543665547894748, guid: a9c792db0ac86844a87682931593ae1c, type: 3}
+    jellyFishWrappedPrefab: {fileID: 1434726908292074116, guid: d7abb860ef9db6545ab987da93645f38, type: 3}
   colorBombPrefab: {fileID: 9176294158880891377, guid: ca29dd278f0f4484b87b4f4b436b8780, type: 3}
+  luckyCandyPrefab: {fileID: 0}
   width: 8
   height: 9
 --- !u!4 &786924007
