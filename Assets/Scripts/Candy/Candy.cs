@@ -3,7 +3,19 @@ using UnityEngine.EventSystems; // Bắt buộc phải có để sử dụng h�
 
 public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
-    public enum SpecialType { None, HorizontalStriped, VerticalStriped, Wrapped, ColorBomb }
+    public enum SpecialType
+    {
+        None,
+        HorizontalStriped,
+        VerticalStriped,
+        Wrapped,
+        ColorBomb,
+
+        // --- CÁC LOẠI KẸO CÁ ---
+        JellyFish,         // Cá thường
+        JellyFishStriped,  // Cá sọc
+        JellyFishWrapped   // Cá bọc
+    }
 
     [Header("Grid Position")]
     public int x; // Tọa độ cột
@@ -16,14 +28,14 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     private Vector2 firstTouchPosition;
     private Vector2 finalTouchPosition;
     private float swipeAngle = 0;
-    private float swipeResist = 0.3f; // Giảm một chút xuống 0.3f để vuốt nhạy hơn
+    private float swipeResist = 0.3f; // Giảm xuống 0.3f để vuốt nhạy hơn
 
     private BoardManager board;
 
     void Start()
     {
-        // Tự động tìm kiếm BoardManager nằm trong Scene để ra lệnh
-        board = FindObjectOfType<BoardManager>();
+        // Sử dụng FindFirstObjectByType để thay thế FindObjectOfType đã bị deprecated
+        board = FindFirstObjectByType<BoardManager>();
     }
 
     // 1. CHUẨN UNITY: Kích hoạt khi người chơi nhấn chuột/chạm tay vào Collider viên kẹo
@@ -93,7 +105,7 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         }
         else
         {
-            return; // Hướng vuốt không hợp lệ hoặc vượt biên biên
+            return; // Hướng vuốt không hợp lệ hoặc vượt biên
         }
 
         // Ghi nhận lịch sử vuốt sang BoardManager trước khi chạy Routine hoán đổi
