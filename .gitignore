@@ -1,14 +1,16 @@
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Cc]logs/
-/[Ll]ogs/
-/[Mm]emoryCaptures/
-/[Vv]s/
+# Các thư mục tạm thời và tự sinh của Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Mm]emoryCaptures/
+.utmp/
+UserSettings/
 
-# Visual Studio / MonoDevelop / Rider generated files
+# Các file cấu hình của IDE (Visual Studio, Rider)
+.vs/
 *.csproj
 *.sln
 *.suo
@@ -19,4 +21,4 @@
 *.svd
 *.pdb
 *.opendb
-*.VC.db
+*.vc.db
