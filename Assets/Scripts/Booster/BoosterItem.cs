@@ -5,26 +5,36 @@ using TMPro;
 public class BoosterItem : MonoBehaviour
 {
     [Header("--- UI Elements ---")]
-    [SerializeField] private GameObject TickImage;       // Kéo Object 'TickImage' ngoài Hierarchy vào đây
-    [SerializeField] private TextMeshProUGUI Quantity;   // Kéo chữ 'Quantity' ngoài Hierarchy vào đây
+    [SerializeField] private GameObject TickImage;       // Kéo Object 'TickImage' con vào đây
+    [SerializeField] private TextMeshProUGUI Quantity;    // Kéo chữ 'QuantityText' con vào đây
 
-    [Header("--- Target Buttons ---")]
-    [SerializeField] private Image BoosterItemChocoBlue;  // Kéo nút nền xanh dương vào đây để đổi màu nền
-    [SerializeField] private Image BoosterItemChocoGreen; // Kéo nút nền xanh lá vào đây nếu cần điều khiển màu nền của nó
+    [Header("--- Target Background Image ---")]
+    [SerializeField] private Image TargetBgImage;         // Kéo trực tiếp Ảnh con khổng lồ chịu trách nhiệm nhận click/đổi màu của ô này vào đây
 
     [Header("--- Background Sprites ---")]
-    [SerializeField] private Sprite booster;             // Kéo ảnh nền tròn XANH DƯƠNG vào đây
-    [SerializeField] private Sprite booster2;            // Kéo ảnh nền tròn XANH LÁ vào đây
+    [SerializeField] private Sprite normalSprite;         // Kéo ảnh nền tròn XANH DƯƠNG (chưa chọn) vào đây
+    [SerializeField] private Sprite selectedSprite;       // Kéo ảnh nền tròn XANH LÁ (đã chọn) vào đây
 
     [Header("--- Data Settings ---")]
-    [SerializeField] private string BoosterKey = "Booster_Choco";
-    [SerializeField] private int DefaultQuantity = 3;
+    [SerializeField] private string BoosterKey = "Booster_Choco"; // Đặt key riêng cho từng cái (Booster_Choco, Booster_Striped, Booster_Lucky)
+    [SerializeField] private int DefaultQuantity = 99;
 
     private int currentQuantity;
     private bool isSelected = false;
 
     private void Start()
     {
+        // Áp dụng tính năng xuyên click lên đúng hình ảnh mục tiêu kích thước lớn
+        if (TargetBgImage != null)
+        {
+            // Bắt buộc Image này phải được bật Raycast Target
+            TargetBgImage.raycastTarget = true;
+
+            // Ép Unity bỏ qua click ở những vùng có độ trong suốt (Alpha) dưới 50%
+            // Giúp tia click xuyên qua khoảng trống của ô này để chạm xuống các ô/nút nằm dưới!
+            TargetBgImage.alphaHitTestMinimumThreshold = 0.5f;
+        }
+
         // Đọc số lượng kẹo hiện tại
         currentQuantity = PlayerPrefs.GetInt(BoosterKey + "_Qty", DefaultQuantity);
         UpdateQuantityUI();
@@ -33,14 +43,17 @@ public class BoosterItem : MonoBehaviour
         isSelected = false;
         if (TickImage != null) TickImage.SetActive(false);
 
-        // Đặt nền mặc định ban đầu là ảnh xanh dương cho cả 2 nút (nếu muốn)
-        if (BoosterItemChocoBlue != null && booster != null) BoosterItemChocoBlue.sprite = booster;
-        if (BoosterItemChocoGreen != null && booster != null) BoosterItemChocoGreen.sprite = booster;
+        // Đặt nền mặc định ban đầu là ảnh xanh dương
+        if (TargetBgImage != null && normalSprite != null)
+        {
+            TargetBgImage.sprite = normalSprite;
+        }
     }
 
-    // Hàm xử lý khi người chơi bấm vào nút Blue
-    // Thêm logic lưu vào hàm ToggleSelectionBlue có sẵn của bạn
-    public void ToggleSelectionBlue()
+    /// <summary>
+    /// Hàm xử lý sự kiện Click chung cho cả 3 loại Booster (Gán hàm này vào On Click của Button)
+    /// </summary>
+    public void ToggleSelection()
     {
         if (currentQuantity <= 0) return;
 
@@ -49,32 +62,24 @@ public class BoosterItem : MonoBehaviour
         if (isSelected)
         {
             if (TickImage != null) TickImage.SetActive(true); // Hiện dấu tích
-            if (BoosterItemChocoBlue != null && booster2 != null)
+            if (TargetBgImage != null && selectedSprite != null)
             {
-                BoosterItemChocoBlue.sprite = booster2; // Đổi nền Blue sang XANH LÁ
+                TargetBgImage.sprite = selectedSprite; // Đổi sang nền XANH LÁ
             }
 
-            // --- THÊM DÒNG NÀY: Lưu trạng thái 1 là ĐÃ CHỌN mang vào game ---
-            PlayerPrefs.SetInt(BoosterKey + "_Selected", 1);
+            PlayerPrefs.SetInt(BoosterKey + "_Selected", 1); // Lưu trạng thái ĐÃ CHỌN
         }
         else
         {
             if (TickImage != null) TickImage.SetActive(false); // Ẩn dấu tích
-            if (BoosterItemChocoBlue != null && booster != null)
+            if (TargetBgImage != null && normalSprite != null)
             {
-                BoosterItemChocoBlue.sprite = booster; // Trả nền Blue về XANH DƯƠNG
+                TargetBgImage.sprite = normalSprite; // Trả nền về XANH DƯƠNG
             }
 
-            // --- THÊM DÒNG NÀY: Lưu trạng thái 0 là HUỶ CHỌN ---
-            PlayerPrefs.SetInt(BoosterKey + "_Selected", 0);
+            PlayerPrefs.SetInt(BoosterKey + "_Selected", 0); // Lưu trạng thái HUỶ CHỌN
         }
-        PlayerPrefs.Save(); // Thực hiện lưu dữ liệu xuống máy
-    }
-
-    // Hàm xử lý khi người chơi bấm vào nút Green
-    public void ToggleSelectionGreen()
-    {
-        // Bạn có thể viết logic đổi màu tương tự cho nút Green ở đây nếu muốn
+        PlayerPrefs.Save();
     }
 
     private void UpdateQuantityUI()
