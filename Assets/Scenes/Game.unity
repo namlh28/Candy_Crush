@@ -1431,11 +1431,6 @@ MonoBehaviour:
   - {fileID: 5180755031667129473, guid: 8c71839e0b323be4b8d029cd156e6b85, type: 3}
   - {fileID: 2285301809490987729, guid: 79ec26794ce6a304da2179c14b826d2a, type: 3}
   - {fileID: 499200428086621138, guid: fa163b4291d64cd499174a567a0cd0a5, type: 3}
-  - {fileID: 4347975077688911514, guid: d468398c44702ba428416ee26af957c5, type: 3}
-  - {fileID: 9008738547638909122, guid: dbf6c2fb13f6aa743a4e52aab209dab9, type: 3}
-  - {fileID: 1819535693172247158, guid: 2b4ae1b8991ab3945ace553b83b7560a, type: 3}
-  - {fileID: 1691538665404721240, guid: 46632a47db8599b4ea9cb93d961d791a, type: 3}
-  - {fileID: 5184999484887782112, guid: 9bcec99413fc12249b1fbac0fd28be09, type: 3}
   candyDatabase:
   - candyColorName: Blue
     candyTypeId: 1
@@ -1484,6 +1479,10 @@ MonoBehaviour:
     jellyFishWrappedPrefab: {fileID: 1434726908292074116, guid: d7abb860ef9db6545ab987da93645f38, type: 3}
   colorBombPrefab: {fileID: 9176294158880891377, guid: ca29dd278f0f4484b87b4f4b436b8780, type: 3}
   luckyCandyPrefab: {fileID: 0}
+  chocolatePrefab: {fileID: 7658887228217927512, guid: 2c80f512ad9815d44b62600d84a4d03e, type: 3}
+  chocolateMachinePositions: []
+  chocolateSpreadInterval: 1
+  chocolateMachineInterval: 3
   width: 8
   height: 9
 --- !u!4 &786924007

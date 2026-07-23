@@ -9,7 +9,11 @@ public class GameManager : MonoBehaviour
     public void OnLevelWin()
     {
         int playingLevel = LevelManager.CurrentSelectedLevel;
-        LevelManager.UnlockNextLevel(playingLevel);
+
+        int finalScore = ScoreManager.Instance != null ? ScoreManager.Instance.GetCurrentScore() : 0;
+        int starsEarned = StarManager.Instance != null ? StarManager.Instance.GetStarsEarned() : 0;
+
+        LevelManager.UnlockNextLevel(playingLevel, finalScore, starsEarned);
         ReturnToMap();
     }
 
@@ -19,7 +23,6 @@ public class GameManager : MonoBehaviour
         {
             losePopupPanel.SetActive(true);
         }
-
         if (LivesManager.Instance != null)
         {
             LivesManager.Instance.ReduceLive();
@@ -31,10 +34,6 @@ public class GameManager : MonoBehaviour
         if (LivesManager.Instance != null && LivesManager.Instance.HasEnoughLives())
         {
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-        else
-        {
-            Debug.Log("Không đủ mạng để Retry!");
         }
     }
 

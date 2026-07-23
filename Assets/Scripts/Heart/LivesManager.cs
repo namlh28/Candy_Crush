@@ -125,7 +125,6 @@ public class LivesManager : MonoBehaviour
         }
         else
         {
-            // Chỉ hiển thị thời gian đếm ngược mm:ss lên ô statusText ở màn LevelSelect
             if (statusText != null && SceneManager.GetActiveScene().name != "Game")
             {
                 statusText.text = string.Format("{0}:{1:00}", remainingTime.Minutes, remainingTime.Seconds);

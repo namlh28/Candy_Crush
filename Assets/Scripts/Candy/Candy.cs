@@ -14,7 +14,10 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         // --- CÁC LOẠI KẸO CÁ ---
         JellyFish,         // Cá thường
         JellyFishStriped,  // Cá sọc
-        JellyFishWrapped   // Cá bọc
+        JellyFishWrapped,  // Cá bọc
+
+        // --- CHƯỚNG NGẠI VẬT ---
+        Chocolate          // MỚI: ô Chocolate lan tỏa
     }
 
     [Header("Grid Position")]
@@ -34,21 +37,17 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 
     void Start()
     {
-        // Sử dụng FindFirstObjectByType để thay thế FindObjectOfType đã bị deprecated
         board = FindFirstObjectByType<BoardManager>();
     }
 
-    // 1. CHUẨN UNITY: Kích hoạt khi người chơi nhấn chuột/chạm tay vào Collider viên kẹo
     public void OnPointerDown(PointerEventData eventData)
     {
         if (Camera.main != null)
         {
-            // Lấy vị trí click chính xác trong không gian thế giới 2D
             firstTouchPosition = Camera.main.ScreenToWorldPoint(eventData.position);
         }
     }
 
-    // 2. CHUẨN UNITY: Kích hoạt khi người chơi nhấc chuột/thả tay ra khỏi màn hình
     public void OnPointerUp(PointerEventData eventData)
     {
         if (Camera.main != null)
@@ -58,19 +57,18 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         }
     }
 
-    // 3. Tính toán góc vuốt để xem người chơi muốn đổi chỗ sang hướng nào
     private void CalculateAngle()
     {
-        // Kiểm tra xem người chơi có thực sự vuốt không (khoảng cách vuốt phải lớn hơn swipeResist)
+        // MỚI: Chocolate là chướng ngại vật tĩnh, không cho phép người chơi vuốt/di chuyển nó
+        if (specialType == SpecialType.Chocolate) return;
+
         if (Vector2.Distance(firstTouchPosition, finalTouchPosition) > swipeResist)
         {
-            // Tính góc bằng hàm lượng giác Atan2
             swipeAngle = Mathf.Atan2(finalTouchPosition.y - firstTouchPosition.y, finalTouchPosition.x - firstTouchPosition.x) * Mathf.Rad2Deg;
             MovePieces();
         }
     }
 
-    // 4. Ra lệnh cho BoardManager thực hiện đổi chỗ dựa theo hướng vuốt
     private void MovePieces()
     {
         if (board == null) return;
@@ -79,25 +77,21 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         int targetX = x;
         int targetY = y;
 
-        // Vuốt sang PHẢI (Góc từ -45 đến 45 độ)
         if (swipeAngle > -45 && swipeAngle <= 45 && x < board.width - 1)
         {
             targetX = x + 1;
             isVertical = false;
         }
-        // Vuốt lên TRÊN (Góc từ 45 đến 135 độ)
         else if (swipeAngle > 45 && swipeAngle <= 135 && y < board.height - 1)
         {
             targetY = y + 1;
             isVertical = true;
         }
-        // Vuốt sang TRÁI (Góc lớn hơn 135 hoặc nhỏ hơn -135 độ)
         else if ((swipeAngle > 135 || swipeAngle <= -135) && x > 0)
         {
             targetX = x - 1;
             isVertical = false;
         }
-        // Vuốt xuống DƯỚI (Góc từ -135 đến -45 độ)
         else if (swipeAngle > -135 && swipeAngle <= -45 && y > 0)
         {
             targetY = y - 1;
@@ -105,10 +99,9 @@ public class Candy : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
         }
         else
         {
-            return; // Hướng vuốt không hợp lệ hoặc vượt biên
+            return;
         }
 
-        // Ghi nhận lịch sử vuốt sang BoardManager trước khi chạy Routine hoán đổi
         board.SetSwipeHistory(this, isVertical);
         StartCoroutine(board.SwapCandiesRoutine(x, y, targetX, targetY));
     }

@@ -42,8 +42,6 @@ public class ScoreManager : MonoBehaviour
         int scoreGained = candyCount * scorePerCandy * comboMultiplier;
         currentScore += scoreGained;
 
-        Debug.Log($"[COMBO x{comboMultiplier}] Đã nổ {candyCount} viên kẹo! +{scoreGained} điểm. (Tổng điểm: {currentScore})");
-
         UpdateScoreUI();
 
         // >>> BỔ SUNG DÒNG NÀY: Cập nhật thanh đo sao theo tổng điểm mới nhất

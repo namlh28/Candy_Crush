@@ -87,7 +87,6 @@ public class LoseGame : MonoBehaviour
     {
         if (LivesManager.Instance != null && !LivesManager.Instance.HasEnoughLives())
         {
-            Debug.Log("Không đủ mạng để chơi lại!");
             return;
         }
 

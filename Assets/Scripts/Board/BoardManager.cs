@@ -6,17 +6,17 @@ using UnityEngine.Tilemaps;
 [System.Serializable]
 public struct SpecialCandyUIData
 {
-    public string candyColorName;       // Tên màu kẹo (Blue, Green, Orange...)
-    public int candyTypeId;             // ID của màu kẹo tương ứng
+    public string candyColorName;
+    public int candyTypeId;
 
     [Header("Candy Prefabs UI")]
-    public GameObject normalCandyPrefab;       // Prefab kẹo thường gốc
-    public GameObject horizontalStripedPrefab; // Prefab kẹo sọc ngang
-    public GameObject verticalStripedPrefab;   // Prefab kẹo sọc dọc
-    public GameObject wrappedPrefab;           // Prefab kẹo bọc
+    public GameObject normalCandyPrefab;
+    public GameObject horizontalStripedPrefab;
+    public GameObject verticalStripedPrefab;
+    public GameObject wrappedPrefab;
 
-    public GameObject jellyFishPrefab;         // Prefab kẹo cá thường
-    public GameObject jellyFishStripedPrefab;  // Prefab kẹo cá sọc
+    public GameObject jellyFishPrefab;
+    public GameObject jellyFishStripedPrefab;
     public GameObject jellyFishWrappedPrefab;
 }
 
@@ -30,8 +30,16 @@ public class BoardManager : MonoBehaviour
 
     [Header("==== SPECIAL CANDIES DATABASE UI ====")]
     public List<SpecialCandyUIData> candyDatabase;
-    public GameObject colorBombPrefab; // Prefab viên Choco đa sắc độc lập
-    public GameObject luckyCandyPrefab; // Prefab viên kẹo chữ V (Lucky Candy)
+    public GameObject colorBombPrefab;
+    public GameObject luckyCandyPrefab;
+
+    [Header("==== CHOCOLATE OBSTACLE ====")]
+    public GameObject chocolatePrefab;
+    public List<Vector2Int> chocolateMachinePositions = new List<Vector2Int>();
+    public int turnsWithoutDestroyBeforeSpread = 2; // Đủ N lượt liên tiếp KHÔNG phá được Chocolate thì mới lan/sinh thêm
+
+    private int turnsSinceLastChocolateDestroyed = 0;
+    private const int CHOCOLATE_COLOR_ID = -1;
 
     [Header("Board Settings")]
     public int width = 8;
@@ -56,10 +64,8 @@ public class BoardManager : MonoBehaviour
     {
         isProcessing = true;
 
-        // 1. Nạp đầy kẹo ngẫu nhiên ban đầu
         yield return StartCoroutine(RefillBoardCo());
 
-        // 2. Khử các chuỗi trùng lặp ban đầu ngẫu nhiên
         HashSet<Candy> matches = FindAllMatches();
         while (matches.Count > 0)
         {
@@ -70,9 +76,14 @@ public class BoardManager : MonoBehaviour
             matches = FindAllMatches();
         }
 
-        // ================= KÍCH HOẠT 3 BOOSTER TRƯỚC TRẬN =================
         ApplyPreGameBoosters();
-        // =========================================================================
+
+        // Sinh Chocolate ban đầu theo LevelData của màn hiện tại
+        LevelData currentData = Resources.Load<LevelData>("Levels/Level_" + LevelManager.CurrentSelectedLevel);
+        if (currentData != null && currentData.chocolateTileCount > 0)
+        {
+            SpawnInitialChocolate(currentData.chocolateTileCount);
+        }
 
         ValidateBoardIntegrity("khởi tạo bàn cờ ban đầu (InitializeBoardRoutine)");
         isProcessing = false;
@@ -80,7 +91,6 @@ public class BoardManager : MonoBehaviour
 
     private void ApplyPreGameBoosters()
     {
-        // --- BOOSTER 1: CHOCO (COLOR BOMB) ---
         int isChocoSelected = PlayerPrefs.GetInt("Booster_Choco_Selected", 0);
         if (isChocoSelected == 1)
         {
@@ -89,7 +99,6 @@ public class BoardManager : MonoBehaviour
             PlayerPrefs.SetInt("Booster_Choco_Selected", 0);
         }
 
-        // --- BOOSTER 2: SỌC & BỌC (STRIPED & WRAPPED combo) ---
         int isStripedWrappedSelected = PlayerPrefs.GetInt("Booster_Striped_Selected", 0);
         if (isStripedWrappedSelected == 1)
         {
@@ -99,7 +108,6 @@ public class BoardManager : MonoBehaviour
             PlayerPrefs.SetInt("Booster_Striped_Selected", 0);
         }
 
-        // --- BOOSTER 3: KẸO CHỮ V (LUCKY CANDY) ---
         int isLuckySelected = PlayerPrefs.GetInt("Booster_Lucky_Selected", 0);
         if (isLuckySelected == 1)
         {
@@ -263,6 +271,9 @@ public class BoardManager : MonoBehaviour
 
         if (candy1 == null || candy2 == null) yield break;
 
+        if (candy1.specialType == Candy.SpecialType.Chocolate || candy2.specialType == Candy.SpecialType.Chocolate)
+            yield break;
+
         isProcessing = true;
 
         allCandies[x1, y1] = candy2;
@@ -276,23 +287,8 @@ public class BoardManager : MonoBehaviour
 
         if (candy1.specialType != Candy.SpecialType.None || candy2.specialType != Candy.SpecialType.None)
         {
-            // Kiểm tra các combo kẹo đặc biệt (bao gồm cả JellyFish + Kẹo Sọc/Kẹo bọc/Bom Màu)
             if (CheckAndExecuteSpecialCombo(candy1, candy2))
             {
-                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
-                yield break;
-            }
-
-            // MỚI: Kích hoạt vuốt kẹo cá trực tiếp với kẹo thường khác màu (Không tạo Match)
-            if (candy1.specialType == Candy.SpecialType.JellyFish && candy2.specialType == Candy.SpecialType.None)
-            {
-                ExecuteSingleJellyFishActive(candy1);
-                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
-                yield break;
-            }
-            else if (candy2.specialType == Candy.SpecialType.JellyFish && candy1.specialType == Candy.SpecialType.None)
-            {
-                ExecuteSingleJellyFishActive(candy2);
                 if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
                 yield break;
             }
@@ -309,6 +305,17 @@ public class BoardManager : MonoBehaviour
         }
         else
         {
+            bool eitherIsJellyFish = candy1.specialType == Candy.SpecialType.JellyFish || candy2.specialType == Candy.SpecialType.JellyFish;
+
+            if (eitherIsJellyFish)
+            {
+                Candy jellyCandy = (candy1.specialType == Candy.SpecialType.JellyFish) ? candy1 : candy2;
+                ExecuteJellyFishSwapActivation(jellyCandy);
+
+                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+                yield break;
+            }
+
             allCandies[x1, y1] = candy1;
             allCandies[x2, y2] = candy2;
 
@@ -319,6 +326,7 @@ public class BoardManager : MonoBehaviour
             yield return StartCoroutine(MoveCandyAnimation(candy2.transform, GetWorldPosFromGrid(x2, y2), 0.2f));
 
             ValidateBoardIntegrity("swap không tạo match (đã trả kẹo về vị trí cũ)");
+            OnTurnSettledForChocolate();
             isProcessing = false;
         }
     }
@@ -328,6 +336,10 @@ public class BoardManager : MonoBehaviour
         isProcessing = true;
 
         HashSet<Candy> totalExplodedCandies = GetSpecialExplosionArea(matches);
+
+        ReleaseJellyFishFromMatches(totalExplodedCandies);
+        totalExplodedCandies = GetSpecialExplosionArea(totalExplodedCandies);
+
         ProcessSpecialCandyCreation(matches, totalExplodedCandies);
 
         DestroyMatches(totalExplodedCandies);
@@ -348,6 +360,7 @@ public class BoardManager : MonoBehaviour
         {
             if (ScoreManager.Instance != null) ScoreManager.Instance.ResetCombo();
             ValidateBoardIntegrity("kết thúc chuỗi cascade MatchAndFallRoutine");
+            OnTurnSettledForChocolate();
             isProcessing = false;
         }
     }
@@ -357,7 +370,7 @@ public class BoardManager : MonoBehaviour
         Dictionary<int, List<Candy>> clusterByColor = new Dictionary<int, List<Candy>>();
         foreach (Candy c in baseMatches)
         {
-            if (c == null || c.specialType == Candy.SpecialType.ColorBomb) continue;
+            if (c == null || c.specialType == Candy.SpecialType.ColorBomb || c.specialType == Candy.SpecialType.Chocolate) continue;
             if (!clusterByColor.ContainsKey(c.candyType))
                 clusterByColor[c.candyType] = new List<Candy>();
             clusterByColor[c.candyType].Add(c);
@@ -401,21 +414,18 @@ public class BoardManager : MonoBehaviour
             bool traceIsSquare = IsSquareMatch(matchGroup);
             Debug.Log($"[TRACE MATCH] colorId={colorId}, count={matchGroup.Count}, isLine={traceIsLine}, isSquare={traceIsSquare}, lastSwipeWasVertical={lastSwipeWasVertical}");
 
-            // 1. Kiểm tra kẹo Choco (5 viên thẳng hàng)
             if (matchGroup.Count >= 5 && IsLineMatch(matchGroup))
             {
                 specialPrefab = colorBombPrefab;
                 generatedType = Candy.SpecialType.ColorBomb;
                 foundData = true;
             }
-            // 2. Kiểm tra kẹo bọc Wrapped (T-shape, L-shape từ 5 viên trở lên)
             else if (matchGroup.Count >= 5 && !IsLineMatch(matchGroup))
             {
                 foundData = TryGetCandyData(colorId, out data);
                 specialPrefab = foundData ? data.wrappedPrefab : null;
                 generatedType = Candy.SpecialType.Wrapped;
             }
-            // 3. ƯU TIÊN SỐ 1: Kiểm tra ô vuông 2x2 để tạo KẸO CÁ
             else if (IsSquareMatch(matchGroup))
             {
                 foundData = TryGetCandyData(colorId, out data);
@@ -431,7 +441,6 @@ public class BoardManager : MonoBehaviour
                     }
                 }
             }
-            // 4. Kiểm tra kẹo sọc Striped (4 viên thẳng hàng)
             else if (matchGroup.Count == 4)
             {
                 foundData = TryGetCandyData(colorId, out data);
@@ -480,11 +489,15 @@ public class BoardManager : MonoBehaviour
             {
                 if (!foundData)
                 {
-                    Debug.LogError($"[LỖI CANDY DATABASE]: Không tìm thấy entry nào trong candyDatabase có candyTypeId == {colorId}.");
+                    Debug.LogError($"[LỖI CANDY DATABASE]: Không tìm thấy entry nào trong candyDatabase có candyTypeId == {colorId}. " +
+                                    $"Hãy kiểm tra lại các entry trong BoardManager > Candy Database.");
                 }
                 else
                 {
-                    Debug.LogError($"[LỖI THIẾU PREFAB]: Cần tạo '{generatedType}' cho màu '{data.candyColorName}' (candyTypeId={colorId}) nhưng field prefab tương ứng đang trống.");
+                    Debug.LogError($"[LỖI THIẾU PREFAB]: Cần tạo '{generatedType}' cho màu '{data.candyColorName}' (candyTypeId={colorId}) " +
+                                    $"nhưng field prefab tương ứng trong candyDatabase đang để trống (None). " +
+                                    $"Hãy mở BoardManager > Candy Database > entry '{data.candyColorName}' và kéo đúng prefab vào field tương ứng " +
+                                    $"(Jelly Fish Prefab / Wrapped Prefab / Striped Prefab).");
                 }
             }
         }
@@ -575,6 +588,8 @@ public class BoardManager : MonoBehaviour
 
     private void AddCandyToExplosionList(Candy target, HashSet<Candy> explosionSet, Queue<Candy> evalQueue)
     {
+        if (target != null && target.specialType == Candy.SpecialType.Chocolate) return;
+
         if (target != null && !explosionSet.Contains(target))
         {
             explosionSet.Add(target);
@@ -590,21 +605,6 @@ public class BoardManager : MonoBehaviour
         if (t1 == Candy.SpecialType.ColorBomb && t2 == Candy.SpecialType.ColorBomb)
         {
             ExecuteWholeBoardExplosion();
-            return true;
-        }
-
-        // ================== MỚI: COMBO JELLYFISH + COLOR BOMB (Choco) ==================
-        bool isJelly1 = t1 == Candy.SpecialType.JellyFish;
-        bool isJelly2 = t2 == Candy.SpecialType.JellyFish;
-        bool isBomb1 = t1 == Candy.SpecialType.ColorBomb;
-        bool isBomb2 = t2 == Candy.SpecialType.ColorBomb;
-
-        if ((isJelly1 && isBomb2) || (isJelly2 && isBomb1))
-        {
-            Candy jellyCandy = isJelly1 ? c1 : c2;
-            Candy bombCandy = isJelly1 ? c2 : c1;
-
-            ExecuteJellyColorBombCombo(jellyCandy.candyType, bombCandy, jellyCandy);
             return true;
         }
 
@@ -636,7 +636,15 @@ public class BoardManager : MonoBehaviour
             }
         }
 
-        // COMBO KẸO CÁ (JellyFish) + Kẹo Sọc/Kẹo Bọc -> Nâng cấp thành Kẹo Cá Đặc Biệt
+        bool isJelly1 = t1 == Candy.SpecialType.JellyFish;
+        bool isJelly2 = t2 == Candy.SpecialType.JellyFish;
+
+        if (isJelly1 && isJelly2)
+        {
+            ExecuteDoubleJellyFishCombo(c1, c2);
+            return true;
+        }
+
         if (isJelly1 || isJelly2)
         {
             Candy jellyCandy = isJelly1 ? c1 : c2;
@@ -644,15 +652,16 @@ public class BoardManager : MonoBehaviour
 
             bool otherIsStriped = otherCandy.specialType == Candy.SpecialType.HorizontalStriped || otherCandy.specialType == Candy.SpecialType.VerticalStriped;
             bool otherIsWrapped = otherCandy.specialType == Candy.SpecialType.Wrapped;
+            bool otherIsColorBomb = otherCandy.specialType == Candy.SpecialType.ColorBomb;
 
-            if (otherIsStriped)
+            if (otherIsStriped || otherIsWrapped)
             {
-                ExecuteJellyFishUpgradeCombo(jellyCandy, otherCandy, Candy.SpecialType.JellyFishStriped);
+                ExecuteJellyFishSpecialComboActivation(jellyCandy, otherCandy, otherCandy.specialType);
                 return true;
             }
-            else if (otherIsWrapped)
+            else if (otherIsColorBomb)
             {
-                ExecuteJellyFishUpgradeCombo(jellyCandy, otherCandy, Candy.SpecialType.JellyFishWrapped);
+                ExecuteJellyFishColorBombCombo(jellyCandy, otherCandy);
                 return true;
             }
         }
@@ -675,78 +684,208 @@ public class BoardManager : MonoBehaviour
         return false;
     }
 
-    private void ExecuteJellyFishUpgradeCombo(Candy jellyCandy, Candy otherCandy, Candy.SpecialType upgradedType)
+    private void ExecuteJellyFishSpecialComboActivation(Candy jellyCandy, Candy otherCandy, Candy.SpecialType otherType)
     {
-        int colorId = jellyCandy.candyType;
-
-        if (!TryGetCandyData(colorId, out SpecialCandyUIData data))
+        HashSet<Vector2Int> excluded = new HashSet<Vector2Int>
         {
-            Debug.LogError($"[LỖI CANDY DATABASE] Không tìm thấy entry candyTypeId=={colorId} khi nâng cấp JellyFish thành {upgradedType}.");
-            return;
-        }
+            new Vector2Int(jellyCandy.x, jellyCandy.y),
+            new Vector2Int(otherCandy.x, otherCandy.y)
+        };
 
-        GameObject prefab = (upgradedType == Candy.SpecialType.JellyFishStriped) ? data.jellyFishStripedPrefab : data.jellyFishWrappedPrefab;
+        HashSet<Candy> targets = new HashSet<Candy> { jellyCandy, otherCandy };
 
-        if (prefab == null)
+        Vector2Int target = GetRandomJellyFishTarget(excluded);
+
+        if (target.x >= 0 && allCandies[target.x, target.y] != null)
         {
-            Debug.LogError($"[LỖI THIẾU PREFAB] Prefab cho '{upgradedType}' của màu '{data.candyColorName}' (candyTypeId={colorId}) chưa được gán.");
-            return;
-        }
+            targets.Add(allCandies[target.x, target.y]);
 
-        int spawnX = otherCandy.x;
-        int spawnY = otherCandy.y;
+            if (otherType == Candy.SpecialType.HorizontalStriped)
+            {
+                for (int col = 0; col < width; col++)
+                    if (allCandies[col, target.y] != null) targets.Add(allCandies[col, target.y]);
 
-        if (allCandies[jellyCandy.x, jellyCandy.y] == jellyCandy) allCandies[jellyCandy.x, jellyCandy.y] = null;
-        Destroy(jellyCandy.gameObject);
+                Debug.Log($"[KẸO CÁ + SỌC] Cá bơi tới ({target.x},{target.y}) và cắt ngang cả hàng {target.y}.");
+            }
+            else if (otherType == Candy.SpecialType.VerticalStriped)
+            {
+                for (int row = 0; row < height; row++)
+                    if (allCandies[target.x, row] != null) targets.Add(allCandies[target.x, row]);
 
-        if (allCandies[otherCandy.x, otherCandy.y] == otherCandy) allCandies[otherCandy.x, otherCandy.y] = null;
-        Destroy(otherCandy.gameObject);
+                Debug.Log($"[KẸO CÁ + SỌC] Cá bơi tới ({target.x},{target.y}) và cắt dọc cả cột {target.x}.");
+            }
+            else if (otherType == Candy.SpecialType.Wrapped)
+            {
+                for (int nx = target.x - 1; nx <= target.x + 1; nx++)
+                {
+                    for (int ny = target.y - 1; ny <= target.y + 1; ny++)
+                    {
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height && allCandies[nx, ny] != null)
+                            targets.Add(allCandies[nx, ny]);
+                    }
+                }
 
-        Vector3 spawnPos = GetWorldPosFromGrid(spawnX, spawnY);
-        GameObject obj = Instantiate(prefab, spawnPos, Quaternion.identity, this.transform);
-
-        Vector3 cellSize = candyTilemap.cellSize;
-        obj.transform.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
-
-        Candy script = obj.GetComponent<Candy>();
-        if (script != null)
-        {
-            script.x = spawnX;
-            script.y = spawnY;
-            script.candyType = colorId;
-            script.specialType = upgradedType;
-            allCandies[spawnX, spawnY] = script;
-
-            Debug.Log($"[COMBO JELLYFISH] Đã tạo {upgradedType} màu {data.candyColorName} tại ({spawnX},{spawnY})");
+                Debug.Log($"[KẸO CÁ + BỌC] Cá bơi tới ({target.x},{target.y}) và nổ phạm vi 3x3.");
+            }
         }
         else
         {
-            Debug.LogError($"[CẢNH BÁO CHƯA ĐÍNH SCRIPT] Prefab '{prefab.name}' quên chưa gắn script Candy vào Asset!");
-            allCandies[spawnX, spawnY] = null;
+            Debug.LogWarning("[KẸO CÁ COMBO] Không tìm được ô đích nào khác để bơi tới.");
         }
 
-        if (ScoreManager.Instance != null) ScoreManager.Instance.AddScore(2);
-
-        StartCoroutine(PostJellyFishComboRoutine());
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
     }
 
-    private IEnumerator PostJellyFishComboRoutine()
+    private void ExecuteDoubleJellyFishCombo(Candy c1, Candy c2)
     {
-        yield return new WaitForSeconds(0.15f);
-
-        yield return StartCoroutine(DecreaseRowCo());
-        yield return StartCoroutine(RefillBoardCo());
-
-        HashSet<Candy> nextMatches = FindAllMatches();
-        if (nextMatches.Count > 0)
+        HashSet<Vector2Int> excluded = new HashSet<Vector2Int>
         {
-            yield return StartCoroutine(MatchAndFallRoutine(nextMatches));
+            new Vector2Int(c1.x, c1.y),
+            new Vector2Int(c2.x, c2.y)
+        };
+
+        HashSet<Candy> targets = new HashSet<Candy> { c1, c2 };
+
+        const int fishCount = 3;
+        int actualShotsFired = 0;
+
+        for (int i = 0; i < fishCount; i++)
+        {
+            Vector2Int target = GetRandomJellyFishTarget(excluded);
+            if (target.x < 0) break;
+
+            Candy targetCandy = allCandies[target.x, target.y];
+            if (targetCandy != null)
+            {
+                targets.Add(targetCandy);
+                excluded.Add(target);
+                actualShotsFired++;
+            }
+        }
+
+        Debug.Log($"[KẸO CÁ + KẸO CÁ] Hoán đổi 2 Kẹo Cá -> {actualShotsFired} con cá bơi đi ăn các ô khác trên bàn.");
+
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
+    }
+
+    private void ReleaseJellyFishFromMatches(HashSet<Candy> totalExploded)
+    {
+        List<Candy> jellyFishesCaught = new List<Candy>();
+        foreach (Candy c in totalExploded)
+        {
+            if (c != null && c.specialType == Candy.SpecialType.JellyFish)
+                jellyFishesCaught.Add(c);
+        }
+
+        if (jellyFishesCaught.Count == 0) return;
+
+        HashSet<Vector2Int> excluded = new HashSet<Vector2Int>();
+        foreach (Candy c in totalExploded)
+        {
+            if (c != null) excluded.Add(new Vector2Int(c.x, c.y));
+        }
+
+        foreach (Candy fish in jellyFishesCaught)
+        {
+            Vector2Int target = GetRandomJellyFishTarget(excluded);
+            if (target.x < 0) continue;
+
+            Candy targetCandy = allCandies[target.x, target.y];
+            if (targetCandy != null)
+            {
+                totalExploded.Add(targetCandy);
+                excluded.Add(target);
+                Debug.Log($"[KẸO CÁ] 1 con cá được thả ra từ match thường tại ({fish.x},{fish.y}), bơi đi ăn ô ({target.x},{target.y})");
+            }
+        }
+    }
+
+    private Vector2Int GetRandomJellyFishTarget(HashSet<Vector2Int> excluded)
+    {
+        List<Vector2Int> candidates = new List<Vector2Int>();
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                if (allCandies[x, y] != null &&
+                    allCandies[x, y].specialType != Candy.SpecialType.Chocolate &&
+                    !excluded.Contains(new Vector2Int(x, y)))
+                {
+                    candidates.Add(new Vector2Int(x, y));
+                }
+            }
+        }
+
+        if (candidates.Count == 0) return new Vector2Int(-1, -1);
+
+        return candidates[Random.Range(0, candidates.Count)];
+    }
+
+    private void ExecuteJellyFishSwapActivation(Candy jellyCandy)
+    {
+        HashSet<Vector2Int> excluded = new HashSet<Vector2Int> { new Vector2Int(jellyCandy.x, jellyCandy.y) };
+        Vector2Int target = GetRandomJellyFishTarget(excluded);
+
+        HashSet<Candy> targets = new HashSet<Candy> { jellyCandy };
+
+        if (target.x >= 0 && allCandies[target.x, target.y] != null)
+        {
+            targets.Add(allCandies[target.x, target.y]);
+            Debug.Log($"[KẸO CÁ] Kích hoạt bơi đi ăn ô ({target.x},{target.y})");
         }
         else
         {
-            ValidateBoardIntegrity("kết thúc combo nâng cấp JellyFish");
-            isProcessing = false;
+            Debug.LogWarning("[KẸO CÁ] Không tìm được ô nào khác trên bàn để bơi tới ăn.");
         }
+
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
+    }
+
+    private void ExecuteJellyFishColorBombCombo(Candy jellyCandy, Candy bombCandy)
+    {
+        int targetColor = jellyCandy.candyType;
+
+        HashSet<Candy> targets = new HashSet<Candy> { jellyCandy, bombCandy };
+        List<Candy> schoolOfFish = new List<Candy>();
+
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Candy c = allCandies[x, y];
+                if (c != null && c != jellyCandy && c != bombCandy &&
+                    c.candyType == targetColor && c.specialType != Candy.SpecialType.ColorBomb)
+                {
+                    schoolOfFish.Add(c);
+                    targets.Add(c);
+                }
+            }
+        }
+
+        Debug.Log($"[KẸO CÁ + BOM MÀU] Biến {schoolOfFish.Count} viên kẹo màu (candyType={targetColor}) thành đàn cá!");
+
+        HashSet<Vector2Int> excluded = new HashSet<Vector2Int>();
+        foreach (Candy c in targets) excluded.Add(new Vector2Int(c.x, c.y));
+
+        int totalFishCount = schoolOfFish.Count + 1;
+        int actualShotsFired = 0;
+        for (int i = 0; i < totalFishCount; i++)
+        {
+            Vector2Int target = GetRandomJellyFishTarget(excluded);
+            if (target.x < 0) break;
+
+            Candy targetCandy = allCandies[target.x, target.y];
+            if (targetCandy != null)
+            {
+                targets.Add(targetCandy);
+                excluded.Add(target);
+                actualShotsFired++;
+            }
+        }
+
+        Debug.Log($"[KẸO CÁ + BOM MÀU] Đàn cá đã bơi đi ăn thêm {actualShotsFired} ô khác trên bàn.");
+
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
     }
 
     private void ExecuteWholeBoardExplosion()
@@ -754,7 +893,8 @@ public class BoardManager : MonoBehaviour
         HashSet<Candy> targets = new HashSet<Candy>();
         for (int x = 0; x < width; x++)
             for (int y = 0; y < height; y++)
-                if (allCandies[x, y] != null) targets.Add(allCandies[x, y]);
+                if (allCandies[x, y] != null && allCandies[x, y].specialType != Candy.SpecialType.Chocolate)
+                    targets.Add(allCandies[x, y]);
 
         StartCoroutine(DestroyAndRefillRoutine(targets));
     }
@@ -789,6 +929,7 @@ public class BoardManager : MonoBehaviour
         else
         {
             ValidateBoardIntegrity("kết thúc DoubleWrappedRoutine (combo Wrapped+Wrapped)");
+            OnTurnSettledForChocolate();
             isProcessing = false;
         }
     }
@@ -802,7 +943,8 @@ public class BoardManager : MonoBehaviour
             {
                 if (nx >= 0 && nx < width && ny >= 0 && ny < height)
                 {
-                    if (allCandies[nx, ny] != null) area.Add(allCandies[nx, ny]);
+                    if (allCandies[nx, ny] != null && allCandies[nx, ny].specialType != Candy.SpecialType.Chocolate)
+                        area.Add(allCandies[nx, ny]);
                 }
             }
         }
@@ -958,6 +1100,7 @@ public class BoardManager : MonoBehaviour
         else
         {
             ValidateBoardIntegrity("kết thúc DestroyAndRefillRoutine (combo explosion)");
+            OnTurnSettledForChocolate();
             isProcessing = false;
         }
     }
@@ -971,8 +1114,6 @@ public class BoardManager : MonoBehaviour
             ScoreManager.Instance.AddScore(matches.Count);
         }
 
-        int jellyFishCountToActivate = 0;
-
         foreach (Candy candy in matches)
         {
             if (candy != null)
@@ -982,22 +1123,12 @@ public class BoardManager : MonoBehaviour
                     QuestManager.Instance.CheckCandyDestroyed(candy.candyType);
                 }
 
-                // MỚI: Tích lũy số lượng kẹo cá kích nổ từ Match 3+ thường
-                if (candy.specialType == Candy.SpecialType.JellyFish)
-                {
-                    jellyFishCountToActivate++;
-                }
-
                 allCandies[candy.x, candy.y] = null;
                 Destroy(candy.gameObject);
             }
         }
 
-        // MỚI: Gọi cá bơi đi ăn các ô khác
-        if (jellyFishCountToActivate > 0)
-        {
-            ActivateJellyFishEffect(jellyFishCountToActivate);
-        }
+        DestroyAdjacentChocolate(matches);
     }
 
     private void DestroyMatchesSilent(HashSet<Candy> matches)
@@ -1020,10 +1151,16 @@ public class BoardManager : MonoBehaviour
             {
                 try
                 {
+                    if (allCandies[x, y] != null && allCandies[x, y].specialType == Candy.SpecialType.Chocolate)
+                        continue;
+
                     if (allCandies[x, y] == null)
                     {
                         for (int k = y + 1; k < height; k++)
                         {
+                            if (allCandies[x, k] != null && allCandies[x, k].specialType == Candy.SpecialType.Chocolate)
+                                continue;
+
                             if (allCandies[x, k] != null)
                             {
                                 allCandies[x, y] = allCandies[x, k];
@@ -1137,7 +1274,6 @@ public class BoardManager : MonoBehaviour
     {
         HashSet<Candy> matchingCandies = new HashSet<Candy>();
 
-        // 1. Quét hàng ngang (3 viên trở lên)
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width - 2; x++)
@@ -1149,6 +1285,10 @@ public class BoardManager : MonoBehaviour
                         c2.specialType == Candy.SpecialType.ColorBomb ||
                         c3.specialType == Candy.SpecialType.ColorBomb) continue;
 
+                    if (c1.specialType == Candy.SpecialType.Chocolate ||
+                        c2.specialType == Candy.SpecialType.Chocolate ||
+                        c3.specialType == Candy.SpecialType.Chocolate) continue;
+
                     matchingCandies.Add(c1);
                     matchingCandies.Add(c2);
                     matchingCandies.Add(c3);
@@ -1156,7 +1296,6 @@ public class BoardManager : MonoBehaviour
             }
         }
 
-        // 2. Quét hàng dọc (3 viên trở lên)
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height - 2; y++)
@@ -1168,6 +1307,10 @@ public class BoardManager : MonoBehaviour
                         c2.specialType == Candy.SpecialType.ColorBomb ||
                         c3.specialType == Candy.SpecialType.ColorBomb) continue;
 
+                    if (c1.specialType == Candy.SpecialType.Chocolate ||
+                        c2.specialType == Candy.SpecialType.Chocolate ||
+                        c3.specialType == Candy.SpecialType.Chocolate) continue;
+
                     matchingCandies.Add(c1);
                     matchingCandies.Add(c2);
                     matchingCandies.Add(c3);
@@ -1175,20 +1318,23 @@ public class BoardManager : MonoBehaviour
             }
         }
 
-        // 3. Quét ô vuông 2x2
         for (int x = 0; x < width - 1; x++)
         {
             for (int y = 0; y < height - 1; y++)
             {
-                Candy c1 = allCandies[x, y];         // Dưới - Trái
-                Candy c2 = allCandies[x + 1, y];     // Dưới - Phải
-                Candy c3 = allCandies[x, y + 1];     // Trên - Trái
-                Candy c4 = allCandies[x + 1, y + 1]; // Trên - Phải
+                Candy c1 = allCandies[x, y];
+                Candy c2 = allCandies[x + 1, y];
+                Candy c3 = allCandies[x, y + 1];
+                Candy c4 = allCandies[x + 1, y + 1];
 
                 if (c1 != null && c2 != null && c3 != null && c4 != null)
                 {
                     if (c1.specialType == Candy.SpecialType.ColorBomb || c2.specialType == Candy.SpecialType.ColorBomb ||
                         c3.specialType == Candy.SpecialType.ColorBomb || c4.specialType == Candy.SpecialType.ColorBomb)
+                        continue;
+
+                    if (c1.specialType == Candy.SpecialType.Chocolate || c2.specialType == Candy.SpecialType.Chocolate ||
+                        c3.specialType == Candy.SpecialType.Chocolate || c4.specialType == Candy.SpecialType.Chocolate)
                         continue;
 
                     if (c1.candyType == c2.candyType && c1.candyType == c3.candyType && c1.candyType == c4.candyType)
@@ -1205,155 +1351,194 @@ public class BoardManager : MonoBehaviour
         return matchingCandies;
     }
 
-    // =========================================================================
-    // ====================== MỚI: JELLYFISH CORE LOGIC ========================
-    // =========================================================================
+    // ================= HỆ THỐNG CHOCOLATE OBSTACLE =================
 
-    // MỚI: Gọi kích hoạt trực tiếp 1 kẹo cá đơn lẻ khi vuốt thường (không tạo Match)
-    private void ExecuteSingleJellyFishActive(Candy jellyCandy)
+    public void SpawnInitialChocolate(int count)
     {
-        HashSet<Candy> target = new HashSet<Candy> { jellyCandy };
-        DestroyMatches(target);
-        ActivateJellyFishEffect(1);
-    }
-
-    // MỚI: Coroutine điều phối luồng nổ cá -> dồn hàng -> bù kẹo -> cascade quét match
-    private void ActivateJellyFishEffect(int count)
-    {
-        StartCoroutine(JellyFishActiveRoutine(count));
-    }
-
-    private IEnumerator JellyFishActiveRoutine(int count)
-    {
-        yield return new WaitForSeconds(0.1f);
-
-        HashSet<Candy> targetsToDestroy = new HashSet<Candy>();
-
-        // Lấy danh sách ô cá sẽ phá hủy ngẫu nhiên
         for (int i = 0; i < count; i++)
         {
-            Candy target = GetJellyFishTarget(targetsToDestroy);
-            if (target != null)
-            {
-                targetsToDestroy.Add(target);
-            }
+            Vector2Int pos = GetRandomNonChocolateCell();
+            if (pos.x < 0) break;
+            ConvertToChocolate(pos.x, pos.y);
+        }
+    }
+
+    private void ConvertToChocolate(int x, int y)
+    {
+        if (x < 0 || x >= width || y < 0 || y >= height) return;
+        if (allCandies[x, y] != null && allCandies[x, y].specialType == Candy.SpecialType.Chocolate) return;
+
+        if (allCandies[x, y] != null)
+        {
+            Destroy(allCandies[x, y].gameObject);
         }
 
-        if (targetsToDestroy.Count > 0)
+        if (chocolatePrefab == null)
         {
-            Debug.Log($"[JELLYFISH] Đàn cá xuất kích, trực tiếp phá hủy {targetsToDestroy.Count} ô!");
+            Debug.LogError("[CHOCOLATE] Chưa gán chocolatePrefab trong Inspector của BoardManager!");
+            return;
+        }
 
-            DestroyMatches(targetsToDestroy);
-            yield return new WaitForSeconds(0.15f);
+        Vector3 spawnPos = GetWorldPosFromGrid(x, y);
+        GameObject obj = Instantiate(chocolatePrefab, spawnPos, Quaternion.identity, this.transform);
 
-            yield return StartCoroutine(DecreaseRowCo());
-            yield return StartCoroutine(RefillBoardCo());
+        Vector3 cellSize = candyTilemap.cellSize;
+        obj.transform.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
 
-            HashSet<Candy> nextMatches = FindAllMatches();
-            if (nextMatches.Count > 0)
-            {
-                yield return StartCoroutine(MatchAndFallRoutine(nextMatches));
-            }
-            else
-            {
-                ValidateBoardIntegrity("kết thúc đợt cá nổ");
-                isProcessing = false;
-            }
+        Candy script = obj.GetComponent<Candy>();
+        if (script != null)
+        {
+            script.x = x;
+            script.y = y;
+            script.candyType = CHOCOLATE_COLOR_ID;
+            script.specialType = Candy.SpecialType.Chocolate;
+            allCandies[x, y] = script;
         }
         else
         {
-            isProcessing = false;
+            Debug.LogError("[CHOCOLATE] Prefab Chocolate chưa gắn script Candy!");
         }
     }
 
-    // MỚI: Tìm kẹo ngẫu nhiên trên bàn cờ để kích nổ (bỏ qua Choco/Ô rỗng)
-    private Candy GetJellyFishTarget(HashSet<Candy> excludedCandies)
+    private Vector2Int GetRandomNonChocolateCell()
     {
-        List<Candy> potentialTargets = new List<Candy>();
-
+        List<Vector2Int> candidates = new List<Vector2Int>();
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                Candy c = allCandies[x, y];
-                if (c != null && !excludedCandies.Contains(c) && c.specialType != Candy.SpecialType.ColorBomb)
-                {
-                    potentialTargets.Add(c);
-                }
+                if (allCandies[x, y] != null && allCandies[x, y].specialType != Candy.SpecialType.Chocolate)
+                    candidates.Add(new Vector2Int(x, y));
             }
         }
-
-        if (potentialTargets.Count > 0)
-        {
-            int randomIndex = Random.Range(0, potentialTargets.Count);
-            return potentialTargets[randomIndex];
-        }
-
-        return null;
+        if (candidates.Count == 0) return new Vector2Int(-1, -1);
+        return candidates[Random.Range(0, candidates.Count)];
     }
 
-    // MỚI: COMBO KẸO CÁ + BOM MÀU (Biến đổi toàn bộ kẹo trùng màu thành cá rồi đồng loạt bơi đi)
-    private void ExecuteJellyColorBombCombo(int targetColor, Candy bombCandy, Candy jellyCandy)
+    private void OnTurnSettledForChocolate()
     {
-        if (!TryGetCandyData(targetColor, out SpecialCandyUIData data))
+        turnsSinceLastChocolateDestroyed++;
+
+        if (turnsSinceLastChocolateDestroyed >= turnsWithoutDestroyBeforeSpread)
         {
-            Debug.LogError($"[LỖI JELLY-BOMB COMBO] Không tìm thấy database với màu ID = {targetColor}");
-            return;
+            SpreadChocolateStep();
+            ChocolateMachineTick();
+            turnsSinceLastChocolateDestroyed = 0;
         }
+    }
 
-        if (data.jellyFishPrefab == null)
-        {
-            Debug.LogError($"[LỖI JELLY-BOMB COMBO] Chưa gán Jellyfish prefab cho màu {data.candyColorName}");
-            return;
-        }
-
-        List<Candy> candiesToTurnIntoFish = new List<Candy>();
-
-        // 1. Quét tất cả kẹo thường có màu trùng với màu kẹo cá
+    private void SpreadChocolateStep()
+    {
+        List<Vector2Int> currentChocolates = new List<Vector2Int>();
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                Candy c = allCandies[x, y];
-                if (c != null && c.candyType == targetColor && c.specialType == Candy.SpecialType.None)
+                if (allCandies[x, y] != null && allCandies[x, y].specialType == Candy.SpecialType.Chocolate)
+                    currentChocolates.Add(new Vector2Int(x, y));
+            }
+        }
+
+        foreach (Vector2Int choco in currentChocolates)
+        {
+            List<Vector2Int> neighbors = new List<Vector2Int>
+            {
+                new Vector2Int(choco.x + 1, choco.y),
+                new Vector2Int(choco.x - 1, choco.y),
+                new Vector2Int(choco.x, choco.y + 1),
+                new Vector2Int(choco.x, choco.y - 1),
+            };
+
+            List<Vector2Int> validTargets = new List<Vector2Int>();
+            foreach (Vector2Int n in neighbors)
+            {
+                if (n.x < 0 || n.x >= width || n.y < 0 || n.y >= height) continue;
+                if (allCandies[n.x, n.y] == null) continue;
+                if (allCandies[n.x, n.y].specialType == Candy.SpecialType.Chocolate) continue;
+                validTargets.Add(n);
+            }
+
+            if (validTargets.Count > 0)
+            {
+                Vector2Int target = validTargets[Random.Range(0, validTargets.Count)];
+                ConvertToChocolate(target.x, target.y);
+                Debug.Log($"[CHOCOLATE] Lan từ ({choco.x},{choco.y}) sang ({target.x},{target.y})");
+            }
+        }
+    }
+
+    private void ChocolateMachineTick()
+    {
+        foreach (Vector2Int machinePos in chocolateMachinePositions)
+        {
+            List<Vector2Int> neighbors = new List<Vector2Int>
+            {
+                new Vector2Int(machinePos.x + 1, machinePos.y),
+                new Vector2Int(machinePos.x - 1, machinePos.y),
+                new Vector2Int(machinePos.x, machinePos.y + 1),
+                new Vector2Int(machinePos.x, machinePos.y - 1),
+            };
+
+            List<Vector2Int> validTargets = new List<Vector2Int>();
+            foreach (Vector2Int n in neighbors)
+            {
+                if (n.x < 0 || n.x >= width || n.y < 0 || n.y >= height) continue;
+                if (allCandies[n.x, n.y] == null) continue;
+                if (allCandies[n.x, n.y].specialType == Candy.SpecialType.Chocolate) continue;
+                validTargets.Add(n);
+            }
+
+            if (validTargets.Count > 0)
+            {
+                Vector2Int target = validTargets[Random.Range(0, validTargets.Count)];
+                ConvertToChocolate(target.x, target.y);
+                Debug.Log($"[CHOCOLATE MACHINE] Máy tại ({machinePos.x},{machinePos.y}) đẻ thêm Chocolate tại ({target.x},{target.y})");
+            }
+        }
+    }
+
+    private void DestroyAdjacentChocolate(HashSet<Candy> destroyedCandies)
+    {
+        HashSet<Vector2Int> destroyedPositions = new HashSet<Vector2Int>();
+        foreach (Candy c in destroyedCandies)
+        {
+            if (c != null) destroyedPositions.Add(new Vector2Int(c.x, c.y));
+        }
+
+        HashSet<Vector2Int> chocolateToDestroy = new HashSet<Vector2Int>();
+        foreach (Vector2Int pos in destroyedPositions)
+        {
+            Vector2Int[] neighbors = new Vector2Int[]
+            {
+                new Vector2Int(pos.x + 1, pos.y),
+                new Vector2Int(pos.x - 1, pos.y),
+                new Vector2Int(pos.x, pos.y + 1),
+                new Vector2Int(pos.x, pos.y - 1),
+            };
+
+            foreach (Vector2Int n in neighbors)
+            {
+                if (n.x < 0 || n.x >= width || n.y < 0 || n.y >= height) continue;
+                if (allCandies[n.x, n.y] != null && allCandies[n.x, n.y].specialType == Candy.SpecialType.Chocolate)
                 {
-                    candiesToTurnIntoFish.Add(c);
+                    chocolateToDestroy.Add(n);
                 }
             }
         }
 
-        HashSet<Candy> selfDestroySet = new HashSet<Candy> { bombCandy, jellyCandy };
-
-        Vector3 cellSize = candyTilemap.cellSize;
-
-        // 2. Biến đổi tất cả chúng thành kẹo cá
-        foreach (Candy oldCandy in candiesToTurnIntoFish)
+        if (chocolateToDestroy.Count > 0)
         {
-            int ox = oldCandy.x;
-            int oy = oldCandy.y;
-
-            Destroy(oldCandy.gameObject);
-
-            Vector3 spawnPos = GetWorldPosFromGrid(ox, oy);
-            GameObject newFishObj = Instantiate(data.jellyFishPrefab, spawnPos, Quaternion.identity, this.transform);
-            newFishObj.transform.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
-
-            Candy newFishScript = newFishObj.GetComponent<Candy>();
-            if (newFishScript != null)
-            {
-                newFishScript.x = ox;
-                newFishScript.y = oy;
-                newFishScript.candyType = targetColor;
-                newFishScript.specialType = Candy.SpecialType.JellyFish;
-
-                allCandies[ox, oy] = newFishScript;
-                selfDestroySet.Add(newFishScript);
-            }
+            turnsSinceLastChocolateDestroyed = 0;
         }
 
-        Debug.Log($"[COMBO JELLY+BOMB] Kích hoạt! Biến đổi {candiesToTurnIntoFish.Count} kẹo màu {data.candyColorName} thành kẹo cá bơi đi.");
-
-        // 3. Cho nổ toàn bộ mảng này (kẹo cá mới tạo sẽ tự bơi đi hủy ô ngẫu nhiên nhờ hàm DestroyMatches)
-        StartCoroutine(DestroyAndRefillRoutine(selfDestroySet));
+        foreach (Vector2Int pos in chocolateToDestroy)
+        {
+            if (allCandies[pos.x, pos.y] != null)
+            {
+                Debug.Log($"[CHOCOLATE] Bị phá hủy tại ({pos.x},{pos.y}) do match liền kề.");
+                Destroy(allCandies[pos.x, pos.y].gameObject);
+                allCandies[pos.x, pos.y] = null;
+            }
+        }
     }
 }

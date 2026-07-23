@@ -72,16 +72,11 @@ public class MoveManager : MonoBehaviour
 
         // --- CẬP NHẬT: Nếu lượt đi đã hết mà vẫn chưa hoàn thành mục tiêu ăn kẹo -> Thua cuộc ---
         isGameOver = true;
-        Debug.Log("💥 GAME OVER! Bạn đã hết lượt di chuyển nhưng chưa đạt mục tiêu!");
 
         // Kích hoạt hiển thị màn hình thua cuộc từ Script LoseGame vừa viết
         if (LoseGame.Instance != null)
         {
             LoseGame.Instance.ShowLoseWindow();
-        }
-        else
-        {
-            Debug.LogWarning("Không tìm thấy Instance của script LoseGame trong Scene hiện tại!");
         }
         // ----------------------------------------------------------------------------------------
     }
@@ -107,10 +102,6 @@ public class MoveManager : MonoBehaviour
         {
             // Truyền vào true để WinGame biết đây là trận thắng, tự động kích hoạt thẳng 3 sao lấp lánh!
             WinGame.Instance.ShowWinWindow(finalScore, true);
-        }
-        else
-        {
-            Debug.LogWarning("Không tìm thấy Instance của WinGame trong Scene!");
         }
     }
 

@@ -12,15 +12,16 @@ public static class LevelManager
         return PlayerPrefs.GetInt(REACHED_KEY, 1);
     }
 
-    public static void UnlockNextLevel(int currentLevel)
+    public static void UnlockNextLevel(int currentLevel, int score = 0, int stars = 0)
     {
+        LevelStatsManager.RecordResult(currentLevel, score, stars);
+
         int reached = GetLevelReached();
         if (currentLevel == reached)
         {
             PlayerPrefs.SetInt(REACHED_KEY, reached + 1);
             PlayerPrefs.Save();
         }
-
         if (currentLevel == totalNodesInMap)
         {
             int isMapRewarded = PlayerPrefs.GetInt("MapRewarded_" + currentLevel, 0);
