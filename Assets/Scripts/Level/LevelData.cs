@@ -1,11 +1,13 @@
 ﻿using UnityEngine;
+using static Candy;
 
 public enum GoalType
 {
     ReachScore,
     ClearAllJelly,
     ClearAllChocolate,
-    CollectIngredient   // Thu thập N viên kẹo màu cụ thể (giống QuestManager hiện tại)
+    CollectIngredient,
+    ActivateSpecialCandy   // MỚI: kích hoạt đủ N lần kẹo đặc biệt
 }
 
 [CreateAssetMenu(fileName = "Level_", menuName = "CandyCrush/Level Data")]
@@ -25,9 +27,13 @@ public class LevelData : ScriptableObject
     [Header("Nhiệm vụ (Objective)")]
     public GoalType goalType = GoalType.CollectIngredient;
     public int targetScore = 1000;       // dùng khi goalType = ReachScore
-    public int questCandyType = 0;       // dùng khi goalType = CollectIngredient — trùng candyTypeId trong candyDatabase
+    public int questCandyType = 0;       // dùng khi goalType = CollectIngredient
     public int questTargetCount = 40;    // dùng khi goalType = CollectIngredient
-    public Sprite goalIcon;              // icon hiện trong popup LevelSelect VÀ trong Game
+    public Sprite goalIcon;
+
+    [Header("Goal: Activate Special Candy (MỚI)")]
+    public SpecialType targetSpecialType = SpecialType.None; // None = chấp nhận bất kỳ loại đặc biệt nào
+    public int targetActivationCount = 5;
 
     public string GetObjectiveDescription()
     {
@@ -39,6 +45,10 @@ public class LevelData : ScriptableObject
                 return "Dọn sạch hết Chocolate!";
             case GoalType.CollectIngredient:
                 return $"Thu thập {questTargetCount} viên kẹo!";
+            case GoalType.ActivateSpecialCandy:
+                return targetSpecialType == SpecialType.None
+                    ? $"Kích hoạt {targetActivationCount} kẹo đặc biệt bất kỳ!"
+                    : $"Kích hoạt {targetActivationCount} kẹo {targetSpecialType}!";
             default:
                 return $"Đạt {targetScore} điểm!";
         }

@@ -1121,6 +1121,18 @@ public class BoardManager : MonoBehaviour
                 if (QuestManager.Instance != null)
                 {
                     QuestManager.Instance.CheckCandyDestroyed(candy.candyType);
+
+                    // MỚI: theo dõi khi 1 kẹo đặc biệt bị kích hoạt/phá hủy
+                    // (mọi con đường match thường / combo / cascade đều hội tụ về đây trước khi Destroy)
+                    if (candy.specialType != Candy.SpecialType.None &&
+                        candy.specialType != Candy.SpecialType.Chocolate)
+                    {
+                        if (candy.specialType == Candy.SpecialType.JellyFish)
+                        {
+                            QuestManager.Instance.OnJellyCleared();
+                        }
+                        QuestManager.Instance.OnSpecialCandyActivated(candy.specialType);
+                    }
                 }
 
                 allCandies[candy.x, candy.y] = null;
@@ -1536,6 +1548,13 @@ public class BoardManager : MonoBehaviour
             if (allCandies[pos.x, pos.y] != null)
             {
                 Debug.Log($"[CHOCOLATE] Bị phá hủy tại ({pos.x},{pos.y}) do match liền kề.");
+
+                // MỚI: báo cho QuestManager biết 1 ô Chocolate vừa bị phá
+                if (QuestManager.Instance != null)
+                {
+                    QuestManager.Instance.OnChocolateCleared();
+                }
+
                 Destroy(allCandies[pos.x, pos.y].gameObject);
                 allCandies[pos.x, pos.y] = null;
             }

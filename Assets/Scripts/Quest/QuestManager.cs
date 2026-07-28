@@ -1,14 +1,17 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
+using static Candy;
 
 public class QuestManager : MonoBehaviour
 {
     public static QuestManager Instance { get; private set; }
 
     [Header("Quest Settings (sẽ bị GHI ĐÈ tự động theo LevelData)")]
+    public GoalType currentGoalType = GoalType.CollectIngredient;
     public int targetCandyType = 3;
     public int targetCount = 100;
+    public SpecialType targetSpecialType = SpecialType.None;
 
     private int currentCount = 0;
     private bool isQuestDone = false;
@@ -31,23 +34,39 @@ public class QuestManager : MonoBehaviour
         currentCount = 0;
         isQuestDone = false;
 
-        // MỚI: tự động load đúng nhiệm vụ theo màn đang chơi, khớp với popup LevelSelect
         LevelData currentData = Resources.Load<LevelData>("Levels/Level_" + LevelManager.CurrentSelectedLevel);
         if (currentData != null)
         {
-            targetCandyType = currentData.questCandyType;
-            targetCount = currentData.questTargetCount;
+            currentGoalType = currentData.goalType;
+
+            switch (currentGoalType)
+            {
+                case GoalType.CollectIngredient:
+                    targetCandyType = currentData.questCandyType;
+                    targetCount = currentData.questTargetCount;
+                    break;
+
+                case GoalType.ReachScore:
+                    targetCount = currentData.targetScore;
+                    break;
+
+                case GoalType.ClearAllJelly:
+                    targetCount = currentData.jellyTileCount;
+                    break;
+
+                case GoalType.ClearAllChocolate:
+                    targetCount = currentData.chocolateTileCount;
+                    break;
+
+                case GoalType.ActivateSpecialCandy:
+                    targetSpecialType = currentData.targetSpecialType;
+                    targetCount = currentData.targetActivationCount;
+                    break;
+            }
 
             if (questIconImage != null)
             {
-                if (currentData.goalIcon != null)
-                {
-                    questIconImage.sprite = currentData.goalIcon;
-                }
-                else if (targetCandySprite != null)
-                {
-                    questIconImage.sprite = targetCandySprite;
-                }
+                questIconImage.sprite = currentData.goalIcon != null ? currentData.goalIcon : targetCandySprite;
             }
         }
         else
@@ -62,23 +81,79 @@ public class QuestManager : MonoBehaviour
         UpdateQuestUI();
     }
 
+    private void Update()
+    {
+        // ReachScore cần theo dõi liên tục vì điểm có thể tăng bất cứ lúc nào
+        if (currentGoalType == GoalType.ReachScore && !isQuestDone && ScoreManager.Instance != null)
+        {
+            currentCount = ScoreManager.Instance.currentScore;
+            if (currentCount >= targetCount)
+            {
+                currentCount = targetCount;
+                UpdateQuestUI();
+                isQuestDone = true;
+                OnQuestComplete();
+            }
+            else
+            {
+                UpdateQuestUI();
+            }
+        }
+    }
+
+    // Dùng cho GoalType.CollectIngredient — gọi từ BoardManager khi 1 viên kẹo bị phá
     public void CheckCandyDestroyed(int candyType)
     {
+        if (currentGoalType != GoalType.CollectIngredient) return;
         if (MoveManager.Instance != null && MoveManager.Instance.IsGameOver()) return;
 
         if (candyType == targetCandyType)
         {
-            currentCount++;
-            if (currentCount > targetCount)
-                currentCount = targetCount;
+            IncrementProgress();
+        }
+    }
 
-            UpdateQuestUI();
+    // Dùng cho GoalType.ClearAllJelly — gọi từ BoardManager mỗi khi 1 ô Jelly bị phá
+    public void OnJellyCleared()
+    {
+        if (currentGoalType != GoalType.ClearAllJelly) return;
+        if (MoveManager.Instance != null && MoveManager.Instance.IsGameOver()) return;
+        IncrementProgress();
+    }
 
-            if (currentCount >= targetCount && !isQuestDone)
-            {
-                isQuestDone = true;
-                OnQuestComplete();
-            }
+    // Dùng cho GoalType.ClearAllChocolate — gọi từ BoardManager mỗi khi 1 ô Chocolate bị phá
+    public void OnChocolateCleared()
+    {
+        if (currentGoalType != GoalType.ClearAllChocolate) return;
+        if (MoveManager.Instance != null && MoveManager.Instance.IsGameOver()) return;
+        IncrementProgress();
+    }
+
+    // Dùng cho GoalType.ActivateSpecialCandy — gọi từ BoardManager mỗi khi 1 combo kẹo đặc biệt được kích hoạt
+    public void OnSpecialCandyActivated(SpecialType activatedType)
+    {
+        if (currentGoalType != GoalType.ActivateSpecialCandy) return;
+        if (MoveManager.Instance != null && MoveManager.Instance.IsGameOver()) return;
+
+        if (targetSpecialType == SpecialType.None || activatedType == targetSpecialType)
+        {
+            IncrementProgress();
+        }
+    }
+
+    private void IncrementProgress()
+    {
+        if (isQuestDone) return;
+
+        currentCount++;
+        if (currentCount > targetCount) currentCount = targetCount;
+
+        UpdateQuestUI();
+
+        if (currentCount >= targetCount)
+        {
+            isQuestDone = true;
+            OnQuestComplete();
         }
     }
 
@@ -113,4 +188,4 @@ public class QuestManager : MonoBehaviour
     {
         return isQuestDone;
     }
-}
+}  
