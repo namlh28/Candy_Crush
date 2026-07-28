@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: a80608fc37cc16744b9433a67c8462e0
+guid: 72aa15ec1235aea1992539c202a84505
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4396120899411730487
-    second: boostertable_0
+      213: -4646876343654227710
+    second: Ellipse 1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -96,29 +96,16 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: boostertable_0
+      name: Ellipse 1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 284
+        width: 46
         height: 46
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -128,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 7306b179aa8220d30800000000000000
-      internalID: 4396120899411730487
+      spriteID: 201e25de59af28fb0800000000000000
+      internalID: -4646876343654227710
       vertices: []
       indices: 
       edges: []
@@ -138,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -148,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      boostertable_0: 4396120899411730487
+      Ellipse 1_0: -4646876343654227710
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

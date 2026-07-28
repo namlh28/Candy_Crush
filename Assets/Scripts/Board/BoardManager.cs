@@ -45,10 +45,17 @@ public class BoardManager : MonoBehaviour
     public int width = 8;
     public int height = 9;
 
+    [Header("Candy Sprites")]
+    public Sprite[] normalCandySprites;
+    public Sprite[] horizontalStripedSprites;
+    public Sprite[] verticalStripedSprites;
+    public Sprite colorBombSprite;
+
     public Candy[,] allCandies;
 
     private BoundsInt boardBounds;
     private bool isProcessing = false;
+    private bool isFreeSwitchActive = false; // Đánh dấu lượt tráo hiện tại là Free Switch
 
     private Candy lastSwappedCandy;
     private bool lastSwipeWasVertical;
@@ -289,7 +296,7 @@ public class BoardManager : MonoBehaviour
         {
             if (CheckAndExecuteSpecialCombo(candy1, candy2))
             {
-                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+                if (!isFreeSwitchActive && MoveManager.Instance != null) MoveManager.Instance.UseAMove();
                 yield break;
             }
         }
@@ -299,7 +306,12 @@ public class BoardManager : MonoBehaviour
         if (matches.Count > 0)
         {
             if (ScoreManager.Instance != null) ScoreManager.Instance.ResetCombo();
-            if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+            
+            // CHỈ TRỪ LƯỢT ĐI NẾU KHÔNG PHẢI ĐANG DÙNG FREE SWITCH
+            if (!isFreeSwitchActive && MoveManager.Instance != null)
+            {
+                MoveManager.Instance.UseAMove();
+            }
 
             yield return StartCoroutine(MatchAndFallRoutine(matches));
         }
@@ -312,7 +324,7 @@ public class BoardManager : MonoBehaviour
                 Candy jellyCandy = (candy1.specialType == Candy.SpecialType.JellyFish) ? candy1 : candy2;
                 ExecuteJellyFishSwapActivation(jellyCandy);
 
-                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+                if (!isFreeSwitchActive && MoveManager.Instance != null) MoveManager.Instance.UseAMove();
                 yield break;
             }
 
@@ -888,7 +900,7 @@ public class BoardManager : MonoBehaviour
         StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
     }
 
-    private void ExecuteWholeBoardExplosion()
+    public void ExecuteWholeBoardExplosion()
     {
         HashSet<Candy> targets = new HashSet<Candy>();
         for (int x = 0; x < width; x++)
@@ -1122,8 +1134,6 @@ public class BoardManager : MonoBehaviour
                 {
                     QuestManager.Instance.CheckCandyDestroyed(candy.candyType);
 
-                    // MỚI: theo dõi khi 1 kẹo đặc biệt bị kích hoạt/phá hủy
-                    // (mọi con đường match thường / combo / cascade đều hội tụ về đây trước khi Destroy)
                     if (candy.specialType != Candy.SpecialType.None &&
                         candy.specialType != Candy.SpecialType.Chocolate)
                     {
@@ -1549,7 +1559,6 @@ public class BoardManager : MonoBehaviour
             {
                 Debug.Log($"[CHOCOLATE] Bị phá hủy tại ({pos.x},{pos.y}) do match liền kề.");
 
-                // MỚI: báo cho QuestManager biết 1 ô Chocolate vừa bị phá
                 if (QuestManager.Instance != null)
                 {
                     QuestManager.Instance.OnChocolateCleared();
@@ -1559,5 +1568,252 @@ public class BoardManager : MonoBehaviour
                 allCandies[pos.x, pos.y] = null;
             }
         }
+    }
+
+    // ================= BOOSTER TRONG GAME (Hammer / Free Switch / Coconut Wheel / UFO / Party) =================
+
+    public void ExecuteHammerOnCell(int x, int y)
+    {
+        if (x < 0 || x >= width || y < 0 || y >= height) return;
+        Candy target = allCandies[x, y];
+        if (target == null) return;
+
+        HashSet<Candy> targets = new HashSet<Candy> { target };
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
+    }
+
+    public void ExecuteFreeSwitch(int x1, int y1, int x2, int y2)
+    {
+        Candy c1 = allCandies[x1, y1];
+        Candy c2 = allCandies[x2, y2];
+        if (c1 == null || c2 == null) return;
+        if (c1.specialType == Candy.SpecialType.Chocolate || c2.specialType == Candy.SpecialType.Chocolate) return;
+
+        StartCoroutine(FreeSwitchRoutine(x1, y1, x2, y2));
+    }
+
+    private IEnumerator FreeSwitchRoutine(int x1, int y1, int x2, int y2)
+    {
+        isProcessing = true;
+        isFreeSwitchActive = true; // Bật cờ Free Switch
+
+        Candy candy1 = allCandies[x1, y1];
+        Candy candy2 = allCandies[x2, y2];
+
+        allCandies[x1, y1] = candy2;
+        allCandies[x2, y2] = candy1;
+
+        candy1.x = x2; candy1.y = y2;
+        candy2.x = x1; candy2.y = y1;
+
+        StartCoroutine(MoveCandyAnimation(candy1.transform, GetWorldPosFromGrid(x2, y2), 0.2f));
+        yield return StartCoroutine(MoveCandyAnimation(candy2.transform, GetWorldPosFromGrid(x1, y1), 0.2f));
+
+        HashSet<Candy> matches = FindAllMatches();
+        if (matches.Count > 0)
+        {
+            yield return StartCoroutine(MatchAndFallRoutine(matches));
+        }
+
+        isFreeSwitchActive = false; // Tắt cờ trả lại trạng thái bình thường
+        isProcessing = false;
+    }
+
+    public IEnumerator ExecuteCoconutWheelRoutine(int startX, int startY, bool isVertical, int stepDirection)
+    {
+        isProcessing = true;
+
+        List<Candy> createdStripedCandies = new List<Candy>();
+        int steps = 3; // Lăn qua 3 ô theo hướng vuốt
+
+        for (int i = 0; i < steps; i++)
+        {
+            // Nhủ nhân với stepDirection: +1 (phải/trên) hoặc -1 (trai/dưới)
+            int currentX = startX + (isVertical ? 0 : i * stepDirection);
+            int currentY = startY + (isVertical ? i * stepDirection : 0);
+
+            if (currentX >= 0 && currentX < width && currentY >= 0 && currentY < height)
+            {
+                Candy targetCandy = allCandies[currentX, currentY];
+
+                if (targetCandy != null && targetCandy.specialType != Candy.SpecialType.Chocolate)
+                {
+                    // Vuốt Dọc -> Tạo kẹo sọc Ngang để nổ quét cả dòng ngang
+                    // Vuốt Ngang -> Tạo kẹo sọc Dọc để nổ quét cả cột dọc
+                    Candy.SpecialType newStripedType = isVertical ? 
+                        Candy.SpecialType.HorizontalStriped : 
+                        Candy.SpecialType.VerticalStriped;
+
+                    // Chuyển kẹo thành kẹo sọc giữ nguyên màu gốc
+                    MakeCandyStriped(targetCandy, newStripedType);
+                    createdStripedCandies.Add(targetCandy);
+
+                    // Delay nhỏ tạo hiệu ứng bánh xe lăn đến đâu biến kẹo đến đó
+                    yield return new WaitForSeconds(0.12f);
+                }
+            }
+        }
+
+        // Chờ 0.2s cho kẹo sọc hiện rõ trước khi nổ
+        yield return new WaitForSeconds(0.2f);
+
+        // Kích hoạt toàn bộ kẹo sọc vừa tạo
+        HashSet<Candy> matchedCandies = new HashSet<Candy>();
+
+        foreach (Candy stripedCandy in createdStripedCandies)
+        {
+            if (stripedCandy != null)
+            {
+                GetStripedMatches(stripedCandy, matchedCandies);
+            }
+        }
+
+        // Cho nổ và rơi kẹo
+        yield return StartCoroutine(MatchAndFallRoutine(matchedCandies));
+
+        isProcessing = false;
+    }
+    // --- HÀM TRỢ GIÚP 1: Chuyển đổi kẹo thường thành kẹo sọc ---
+    private void MakeCandyStriped(Candy candy, Candy.SpecialType stripedType)
+    {
+        candy.specialType = stripedType;
+        candy.UpdateCandySprite(); // Cập nhật hình ảnh sang kẹo sọc
+    }
+
+    private void GetStripedMatches(Candy stripedCandy, HashSet<Candy> matches)
+    {
+        if (matches.Contains(stripedCandy)) return;
+        matches.Add(stripedCandy);
+
+        if (stripedCandy.specialType == Candy.SpecialType.HorizontalStriped)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                Candy c = allCandies[x, stripedCandy.y];
+                if (c != null && !matches.Contains(c))
+                {
+                    matches.Add(c);
+                    // Nổ dây chuyền nếu gặp thêm kẹo sọc khác trên đường
+                    if (c.specialType == Candy.SpecialType.HorizontalStriped || c.specialType == Candy.SpecialType.VerticalStriped)
+                    {
+                        GetStripedMatches(c, matches);
+                    }
+                }
+            }
+        }
+        else if (stripedCandy.specialType == Candy.SpecialType.VerticalStriped)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Candy c = allCandies[stripedCandy.x, y];
+                if (c != null && !matches.Contains(c))
+                {
+                    matches.Add(c);
+                    // Nổ dây chuyền nếu gặp thêm kẹo sọc khác trên đường
+                    if (c.specialType == Candy.SpecialType.HorizontalStriped || c.specialType == Candy.SpecialType.VerticalStriped)
+                    {
+                        GetStripedMatches(c, matches);
+                    }
+                }
+            }
+        }
+    }
+
+    public void ExecuteCoconutWheel(int startX, int startY, bool isVertical, int stepDirection = 1)
+    {
+        if (isProcessing) return;
+        StartCoroutine(ExecuteCoconutWheelRoutine(startX, startY, isVertical, stepDirection));
+    }
+
+    public void ExecuteUFOBooster()
+    {
+        List<Vector2Int> candidates = new List<Vector2Int>();
+        for (int cx = 0; cx < width; cx++)
+            for (int cy = 0; cy < height; cy++)
+                if (allCandies[cx, cy] != null && allCandies[cx, cy].specialType == Candy.SpecialType.None)
+                    candidates.Add(new Vector2Int(cx, cy));
+
+        HashSet<Candy> targets = new HashSet<Candy>();
+        int shots = Mathf.Min(3, candidates.Count);
+
+        for (int i = 0; i < shots; i++)
+        {
+            int idx = Random.Range(0, candidates.Count);
+            Vector2Int pos = candidates[idx];
+            candidates.RemoveAt(idx);
+
+            Candy c = allCandies[pos.x, pos.y];
+            if (!TryGetCandyData(c.candyType, out SpecialCandyUIData data) || data.wrappedPrefab == null) continue;
+
+            int colorId = c.candyType;
+            Destroy(c.gameObject);
+
+            Vector3 wp = GetWorldPosFromGrid(pos.x, pos.y);
+            GameObject obj = Instantiate(data.wrappedPrefab, wp, Quaternion.identity, this.transform);
+            Vector3 cellSize = candyTilemap.cellSize;
+            obj.transform.localScale = new Vector3(cellSize.x, cellSize.y, 1f);
+
+            Candy script = obj.GetComponent<Candy>();
+            script.x = pos.x; script.y = pos.y; script.candyType = colorId;
+            script.specialType = Candy.SpecialType.Wrapped;
+            allCandies[pos.x, pos.y] = script;
+            targets.Add(script);
+        }
+
+        StartCoroutine(DestroyAndRefillRoutine(GetSpecialExplosionArea(targets)));
+    }
+
+    public void ExecutePartyBooster()
+    {
+        ExecuteWholeBoardExplosion();
+    }
+
+    // --- HÀM LẤY SPRITE TỪ PREFAB TRONG DATABASE (CHUẨN VỚI PROJECT) ---
+    public Sprite GetCandySprite(int candyType, Candy.SpecialType specialType)
+    {
+        // 1. Nếu là ColorBomb (Bom màu)
+        if (specialType == Candy.SpecialType.ColorBomb)
+        {
+            if (colorBombPrefab != null)
+            {
+                SpriteRenderer sr = colorBombPrefab.GetComponent<SpriteRenderer>();
+                if (sr != null) return sr.sprite;
+            }
+            return null;
+        }
+
+        // 2. Tìm dữ liệu theo candyType trong candyDatabase
+        if (TryGetCandyData(candyType, out SpecialCandyUIData data))
+        {
+            GameObject targetPrefab = null;
+
+            switch (specialType)
+            {
+                case Candy.SpecialType.HorizontalStriped:
+                    targetPrefab = data.horizontalStripedPrefab;
+                    break;
+                case Candy.SpecialType.VerticalStriped:
+                    targetPrefab = data.verticalStripedPrefab;
+                    break;
+                case Candy.SpecialType.Wrapped:
+                    targetPrefab = data.wrappedPrefab;
+                    break;
+                case Candy.SpecialType.JellyFish:
+                    targetPrefab = data.jellyFishPrefab;
+                    break;
+                case Candy.SpecialType.None:
+                default:
+                    targetPrefab = data.normalCandyPrefab;
+                    break;
+            }
+
+            if (targetPrefab != null)
+            {
+                SpriteRenderer sr = targetPrefab.GetComponent<SpriteRenderer>();
+                if (sr != null) return sr.sprite;
+            }
+        }
+
+        return null;
     }
 }
