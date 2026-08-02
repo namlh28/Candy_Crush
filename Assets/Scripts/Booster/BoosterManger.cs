@@ -14,6 +14,20 @@ public class BoosterManager : MonoBehaviour
 
     public BoosterMode CurrentMode { get; private set; } = BoosterMode.None;
 
+    [Header("--- Booster Shop (BoosterSide) ---")]
+    [Tooltip("Kéo object panel cha 'BoosterSide' vào đây")]
+    [SerializeField] private GameObject boosterSidePanel;
+    [Tooltip("Kéo object 'LolipopHammer' (dòng shop Hammer) vào đây")]
+    [SerializeField] private GameObject hammerShopItem;
+    [Tooltip("Kéo object 'FreeSwitch' (dòng shop Free Switch) vào đây")]
+    [SerializeField] private GameObject freeSwitchShopItem;
+    [Tooltip("Kéo object 'CoconutWheel' (dòng shop Coconut Wheel) vào đây")]
+    [SerializeField] private GameObject coconutWheelShopItem;
+    [Tooltip("Kéo object 'UFO' (dòng shop UFO) vào đây")]
+    [SerializeField] private GameObject ufoShopItem;
+    [Tooltip("Kéo object 'Party' (dòng shop Party) vào đây")]
+    [SerializeField] private GameObject partyShopItem;
+
     private BoardManager board;
     private Candy firstSelectedForFreeSwitch;
 
@@ -28,14 +42,16 @@ public class BoosterManager : MonoBehaviour
         board = FindFirstObjectByType<BoardManager>();
     }
 
+#if UNITY_EDITOR
     private void Update()
     {
-        // PHÍM TẮT TEST: Bấm phím 'B' trên bàn phím để đặt lại số lượng tất cả Booster = 5
+        // PHÍM TẮT TEST (CHỈ CHẠY TRONG EDITOR): Bấm phím 'B' để đặt lại số lượng tất cả Booster = 5
         if (Input.GetKeyDown(KeyCode.B))
         {
             SetAllBoostersForTesting(5);
         }
     }
+#endif
 
     // ================= GẮN VÀO onClick CỦA TỪNG NÚT BOOSTER TRONG GAME =================
 
@@ -135,8 +151,8 @@ public class BoosterManager : MonoBehaviour
         int qty = GetBoosterQuantity(boosterKey);
         if (qty <= 0)
         {
-            Debug.LogWarning($"[BoosterManager] Hết {boosterKey}, cần mua thêm bằng Gold.");
-            // TODO: mở popup mua thêm booster bằng Gold tại đây
+            Debug.LogWarning($"[BoosterManager] Hết {boosterKey}, mở màn hình mua thêm bằng Gold.");
+            ShowBoosterShop(boosterKey);
             return false;
         }
 
@@ -145,6 +161,71 @@ public class BoosterManager : MonoBehaviour
         PlayerPrefs.Save();
         Debug.Log($"[BoosterManager] Đã dùng 1 {boosterKey}. Còn lại: {qty}");
         return true;
+    }
+
+    // ================= MỞ SHOP MUA BOOSTER (KHI HẾT SỐ LƯỢNG) =================
+
+    /// <summary>
+    /// Mở panel BoosterSide và CHỈ hiện đúng dòng shop item của booster đang hết hàng,
+    /// ẩn tất cả các dòng shop item còn lại. Được gọi tự động khi TryConsumeBooster thất bại vì qty = 0,
+    /// nhưng cũng có thể gọi thủ công (ví dụ gắn vào 1 nút "Mua thêm" khác) nếu cần.
+    /// </summary>
+    public void ShowBoosterShop(string boosterKey)
+    {
+        if (boosterSidePanel == null)
+        {
+            Debug.LogWarning("[BoosterManager] Chưa gán 'boosterSidePanel' trong Inspector, không thể mở shop.");
+            return;
+        }
+
+        boosterSidePanel.SetActive(true);
+
+        if (hammerShopItem != null) hammerShopItem.SetActive(boosterKey == "Booster_Hammer");
+        if (freeSwitchShopItem != null) freeSwitchShopItem.SetActive(boosterKey == "Booster_FreeSwitch");
+        if (coconutWheelShopItem != null) coconutWheelShopItem.SetActive(boosterKey == "Booster_CoconutWheel");
+        if (ufoShopItem != null) ufoShopItem.SetActive(boosterKey == "Booster_UFO");
+        if (partyShopItem != null) partyShopItem.SetActive(boosterKey == "Booster_Party");
+    }
+
+    /// <summary>
+    /// Đóng panel BoosterSide và trả lại trạng thái hiện đủ 5 dòng như ban đầu,
+    /// để lần sau người chơi tự mở shop (không phải do hết booster) vẫn thấy đầy đủ.
+    /// Gắn hàm này vào nút Đóng/X của panel BoosterSide (nếu có).
+    /// </summary>
+    public void CloseBoosterShop()
+    {
+        if (boosterSidePanel != null) boosterSidePanel.SetActive(false);
+
+        if (hammerShopItem != null) hammerShopItem.SetActive(true);
+        if (freeSwitchShopItem != null) freeSwitchShopItem.SetActive(true);
+        if (coconutWheelShopItem != null) coconutWheelShopItem.SetActive(true);
+        if (ufoShopItem != null) ufoShopItem.SetActive(true);
+        if (partyShopItem != null) partyShopItem.SetActive(true);
+    }
+
+    /// <summary>
+    /// Cộng thêm số lượng Booster sau khi mua bằng Gold (gọi từ BoosterShopItem).
+    /// Đây là nơi DUY NHẤT được phép cộng số lượng, để tránh lệch dữ liệu với TryConsumeBooster.
+    /// </summary>
+    public void AddBoosterQuantity(string boosterKey, int amount)
+    {
+        if (string.IsNullOrEmpty(boosterKey))
+        {
+            Debug.LogWarning("[BoosterManager] AddBoosterQuantity: boosterKey rỗng, bỏ qua.");
+            return;
+        }
+
+        if (amount <= 0)
+        {
+            Debug.LogWarning($"[BoosterManager] AddBoosterQuantity: amount không hợp lệ ({amount}), bỏ qua.");
+            return;
+        }
+
+        int currentQty = GetBoosterQuantity(boosterKey);
+        int newQty = currentQty + amount;
+        PlayerPrefs.SetInt(boosterKey + "_Qty", newQty);
+        PlayerPrefs.Save();
+        Debug.Log($"[BoosterManager] Đã mua thêm {amount} {boosterKey}. Tổng hiện có: {newQty}");
     }
 
     /// <summary>

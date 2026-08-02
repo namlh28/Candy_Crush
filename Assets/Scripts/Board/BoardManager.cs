@@ -55,7 +55,6 @@ public class BoardManager : MonoBehaviour
 
     private BoundsInt boardBounds;
     private bool isProcessing = false;
-    private bool isFreeSwitchActive = false; // Đánh dấu lượt tráo hiện tại là Free Switch
 
     private Candy lastSwappedCandy;
     private bool lastSwipeWasVertical;
@@ -296,7 +295,7 @@ public class BoardManager : MonoBehaviour
         {
             if (CheckAndExecuteSpecialCombo(candy1, candy2))
             {
-                if (!isFreeSwitchActive && MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
                 yield break;
             }
         }
@@ -306,9 +305,8 @@ public class BoardManager : MonoBehaviour
         if (matches.Count > 0)
         {
             if (ScoreManager.Instance != null) ScoreManager.Instance.ResetCombo();
-            
-            // CHỈ TRỪ LƯỢT ĐI NẾU KHÔNG PHẢI ĐANG DÙNG FREE SWITCH
-            if (!isFreeSwitchActive && MoveManager.Instance != null)
+
+            if (MoveManager.Instance != null)
             {
                 MoveManager.Instance.UseAMove();
             }
@@ -324,7 +322,7 @@ public class BoardManager : MonoBehaviour
                 Candy jellyCandy = (candy1.specialType == Candy.SpecialType.JellyFish) ? candy1 : candy2;
                 ExecuteJellyFishSwapActivation(jellyCandy);
 
-                if (!isFreeSwitchActive && MoveManager.Instance != null) MoveManager.Instance.UseAMove();
+                if (MoveManager.Instance != null) MoveManager.Instance.UseAMove();
                 yield break;
             }
 
@@ -1595,7 +1593,6 @@ public class BoardManager : MonoBehaviour
     private IEnumerator FreeSwitchRoutine(int x1, int y1, int x2, int y2)
     {
         isProcessing = true;
-        isFreeSwitchActive = true; // Bật cờ Free Switch
 
         Candy candy1 = allCandies[x1, y1];
         Candy candy2 = allCandies[x2, y2];
@@ -1615,7 +1612,6 @@ public class BoardManager : MonoBehaviour
             yield return StartCoroutine(MatchAndFallRoutine(matches));
         }
 
-        isFreeSwitchActive = false; // Tắt cờ trả lại trạng thái bình thường
         isProcessing = false;
     }
 
@@ -1636,12 +1632,12 @@ public class BoardManager : MonoBehaviour
             {
                 Candy targetCandy = allCandies[currentX, currentY];
 
-                if (targetCandy != null && targetCandy.specialType != Candy.SpecialType.Chocolate)
+                if (targetCandy != null && targetCandy.specialType == Candy.SpecialType.None)
                 {
                     // Vuốt Dọc -> Tạo kẹo sọc Ngang để nổ quét cả dòng ngang
                     // Vuốt Ngang -> Tạo kẹo sọc Dọc để nổ quét cả cột dọc
-                    Candy.SpecialType newStripedType = isVertical ? 
-                        Candy.SpecialType.HorizontalStriped : 
+                    Candy.SpecialType newStripedType = isVertical ?
+                        Candy.SpecialType.HorizontalStriped :
                         Candy.SpecialType.VerticalStriped;
 
                     // Chuyển kẹo thành kẹo sọc giữ nguyên màu gốc
