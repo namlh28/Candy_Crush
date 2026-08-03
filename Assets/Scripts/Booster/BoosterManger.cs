@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class BoosterManager : MonoBehaviour
@@ -14,19 +15,20 @@ public class BoosterManager : MonoBehaviour
 
     public BoosterMode CurrentMode { get; private set; } = BoosterMode.None;
 
+    [System.Serializable]
+    public class BoosterShopEntry
+    {
+        [Tooltip("Phải khớp CHÍNH XÁC với key dùng ở nơi tiêu thụ booster (TryConsumeBooster / BoosterItem), ví dụ: Booster_Hammer, Booster_Choco...")]
+        public string boosterKey;
+        [Tooltip("Object dòng shop tương ứng trong BoosterSide (sẽ được SetActive khi cần mở/đóng shop)")]
+        public GameObject shopItemObject;
+    }
+
     [Header("--- Booster Shop (BoosterSide) ---")]
     [Tooltip("Kéo object panel cha 'BoosterSide' vào đây")]
     [SerializeField] private GameObject boosterSidePanel;
-    [Tooltip("Kéo object 'LolipopHammer' (dòng shop Hammer) vào đây")]
-    [SerializeField] private GameObject hammerShopItem;
-    [Tooltip("Kéo object 'FreeSwitch' (dòng shop Free Switch) vào đây")]
-    [SerializeField] private GameObject freeSwitchShopItem;
-    [Tooltip("Kéo object 'CoconutWheel' (dòng shop Coconut Wheel) vào đây")]
-    [SerializeField] private GameObject coconutWheelShopItem;
-    [Tooltip("Kéo object 'UFO' (dòng shop UFO) vào đây")]
-    [SerializeField] private GameObject ufoShopItem;
-    [Tooltip("Kéo object 'Party' (dòng shop Party) vào đây")]
-    [SerializeField] private GameObject partyShopItem;
+    [Tooltip("Khai báo từng dòng shop tương ứng với 1 boosterKey. Scene Game khai báo 5 dòng (Hammer, FreeSwitch, CoconutWheel, UFO, Party); scene LevelSelect khai báo 3 dòng (Choco, Striped, Lucky).")]
+    [SerializeField] private List<BoosterShopEntry> boosterShopEntries = new List<BoosterShopEntry>();
 
     private BoardManager board;
     private Candy firstSelectedForFreeSwitch;
@@ -166,9 +168,10 @@ public class BoosterManager : MonoBehaviour
     // ================= MỞ SHOP MUA BOOSTER (KHI HẾT SỐ LƯỢNG) =================
 
     /// <summary>
-    /// Mở panel BoosterSide và CHỈ hiện đúng dòng shop item của booster đang hết hàng,
-    /// ẩn tất cả các dòng shop item còn lại. Được gọi tự động khi TryConsumeBooster thất bại vì qty = 0,
-    /// nhưng cũng có thể gọi thủ công (ví dụ gắn vào 1 nút "Mua thêm" khác) nếu cần.
+    /// Mở panel BoosterSide và CHỈ hiện đúng dòng shop item của booster đang hết hàng (khớp boosterKey
+    /// trong danh sách boosterShopEntries), ẩn tất cả các dòng shop item còn lại. Được gọi tự động khi
+    /// TryConsumeBooster thất bại vì qty = 0, nhưng cũng có thể gọi thủ công (ví dụ từ BoosterItem.cs
+    /// ở scene LevelSelect) nếu cần.
     /// </summary>
     public void ShowBoosterShop(string boosterKey)
     {
@@ -180,15 +183,17 @@ public class BoosterManager : MonoBehaviour
 
         boosterSidePanel.SetActive(true);
 
-        if (hammerShopItem != null) hammerShopItem.SetActive(boosterKey == "Booster_Hammer");
-        if (freeSwitchShopItem != null) freeSwitchShopItem.SetActive(boosterKey == "Booster_FreeSwitch");
-        if (coconutWheelShopItem != null) coconutWheelShopItem.SetActive(boosterKey == "Booster_CoconutWheel");
-        if (ufoShopItem != null) ufoShopItem.SetActive(boosterKey == "Booster_UFO");
-        if (partyShopItem != null) partyShopItem.SetActive(boosterKey == "Booster_Party");
+        foreach (BoosterShopEntry entry in boosterShopEntries)
+        {
+            if (entry.shopItemObject != null)
+            {
+                entry.shopItemObject.SetActive(entry.boosterKey == boosterKey);
+            }
+        }
     }
 
     /// <summary>
-    /// Đóng panel BoosterSide và trả lại trạng thái hiện đủ 5 dòng như ban đầu,
+    /// Đóng panel BoosterSide và trả lại trạng thái hiện đủ các dòng như ban đầu,
     /// để lần sau người chơi tự mở shop (không phải do hết booster) vẫn thấy đầy đủ.
     /// Gắn hàm này vào nút Đóng/X của panel BoosterSide (nếu có).
     /// </summary>
@@ -196,11 +201,13 @@ public class BoosterManager : MonoBehaviour
     {
         if (boosterSidePanel != null) boosterSidePanel.SetActive(false);
 
-        if (hammerShopItem != null) hammerShopItem.SetActive(true);
-        if (freeSwitchShopItem != null) freeSwitchShopItem.SetActive(true);
-        if (coconutWheelShopItem != null) coconutWheelShopItem.SetActive(true);
-        if (ufoShopItem != null) ufoShopItem.SetActive(true);
-        if (partyShopItem != null) partyShopItem.SetActive(true);
+        foreach (BoosterShopEntry entry in boosterShopEntries)
+        {
+            if (entry.shopItemObject != null)
+            {
+                entry.shopItemObject.SetActive(true);
+            }
+        }
     }
 
     /// <summary>
